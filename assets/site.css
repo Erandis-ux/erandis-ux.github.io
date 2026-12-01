@@ -125,8 +125,8 @@ img.side { width: 260px; max-width: 40%; height: auto; border-radius: 8px; borde
 /* no rounded corners on the faded side, so no edge shows where the card disappears */
 .hleft .hcard { border-radius: 22px 0 0 22px; }
 .hright .hcard { border-radius: 0 22px 22px 0; }
-.hleft .hcard { background: linear-gradient(90deg, #7c74e2 0%, #716ad6 38%, #625cc0c8 62%, #524ca866 84%, #4d48a000 100%); }
-.hright .hcard { background: linear-gradient(270deg, #7c74e2 0%, #716ad6 38%, #625cc0c8 62%, #524ca866 84%, #4d48a000 100%); }
+.hleft .hcard { background: linear-gradient(90deg, #7c74e2 0%, #7069d6f0 20%, #625cc0c4 45%, #5650ae88 70%, #4d48a034 88%, #4d48a000 100%); }
+.hright .hcard { background: linear-gradient(270deg, #7c74e2 0%, #7069d6f0 20%, #625cc0c4 45%, #5650ae88 70%, #4d48a034 88%, #4d48a000 100%); }
 .hleft .hcard:hover, .hright .hcard:hover { box-shadow: none; filter: brightness(1.12); }
 .hcard .hicon { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 0 8px #9f8cff88); }
 .hcard img.hicon.white { filter: brightness(0) invert(1) drop-shadow(0 0 8px #9f8cff88); }
