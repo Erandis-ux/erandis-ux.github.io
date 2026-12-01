@@ -122,8 +122,8 @@ img.side { width: 260px; max-width: 40%; height: auto; border-radius: 8px; borde
 .hcard:hover { transform: translateY(-3px); border-color: #b9a8ff; box-shadow: 0 14px 34px #0009, 0 0 22px #8f6bff55; }
 /* like the mockup: solid lavender on the outer side, fading out towards the poster */
 .hleft .hcard, .hright .hcard { border: none; box-shadow: none; }
-.hleft .hcard { background: linear-gradient(90deg, #6a64c8f2 0%, #4b479fdd 40%, #2f2c75aa 75%, #2f2c7500 100%); }
-.hright .hcard { background: linear-gradient(270deg, #6a64c8f2 0%, #4b479fdd 40%, #2f2c75aa 75%, #2f2c7500 100%); }
+.hleft .hcard { background: linear-gradient(90deg, #6d67cf 0%, #5953b5f5 35%, #423d96e6 65%, #322e7acc 85%, #2a276899 100%); }
+.hright .hcard { background: linear-gradient(270deg, #6d67cf 0%, #5953b5f5 35%, #423d96e6 65%, #322e7acc 85%, #2a276899 100%); }
 .hleft .hcard:hover, .hright .hcard:hover { box-shadow: none; filter: brightness(1.12); }
 .hcard .hicon { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 0 8px #9f8cff88); }
 .hcard img.hicon.white { filter: brightness(0) invert(1) drop-shadow(0 0 8px #9f8cff88); }
