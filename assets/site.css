@@ -88,6 +88,16 @@ img.side { width: 260px; max-width: 40%; height: auto; border-radius: 8px; borde
 .sethead b { display: block; font-size: 18px; }
 .sethead span { color: var(--sub); font-size: 13.5px; }
 .src-icon { height: 34px; width: 34px; object-fit: contain; }
+.stiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 0 0 20px; }
+.stile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 8px;
+  background: var(--panel); color: var(--sub); border: 1px solid var(--line); border-radius: 12px; font: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+.stile:hover { border-color: var(--purple); color: var(--text); }
+.stile.on { background: #8f4fb833; border-color: var(--purple); color: #fff; box-shadow: 0 0 14px #b45fd244; }
+.stile b { font-size: 14px; }
+.stile .src-icon { height: 44px; width: 44px; }
+.stile .all { font-weight: 800; letter-spacing: 2px; font-size: 18px; height: 44px; display: flex; align-items: center; }
+.white { filter: brightness(0) invert(1); opacity: .9; }
+@media (max-width: 700px) { .stiles { grid-template-columns: repeat(3, 1fr); } .stile { min-height: 88px; } .stile .src-icon { height: 36px; width: 36px; } }
 footer { color: var(--sub); font-size: 13px; text-align: center; padding: 26px; border-top: 1px solid var(--line); }
 #lightbox { display: none; position: fixed; inset: 0; z-index: 50; background: #000000e6; padding: 20px; cursor: zoom-out; overflow: auto; }
 #lightbox.open { display: flex; align-items: flex-start; justify-content: center; }

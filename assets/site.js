@@ -9,7 +9,9 @@ document.addEventListener("click", (e) => {
 // filter chips: any chip within a group matches (OR), every group must match (AND)
 function applyFilters() {
   const on = {};
-  document.querySelectorAll(".chip.on[data-group]").forEach((c) => (on[c.dataset.group] ||= []).push(c.dataset.val));
+  document.querySelectorAll(".chip.on[data-group], .stile.on[data-group]").forEach((c) => {
+    if (c.dataset.val) (on[c.dataset.group] ||= []).push(c.dataset.val);
+  });
   let shown = 0;
   document.querySelectorAll(".filterable > [data-tags]").forEach((card) => {
     const tags = card.dataset.tags.split("|");
@@ -20,6 +22,16 @@ function applyFilters() {
   const none = document.querySelector(".none");
   if (none) none.hidden = shown > 0;
 }
+// source tiles: only one can be on; tapping the active one again goes back to "All"
+document.addEventListener("click", (e) => {
+  const tile = e.target.closest(".stile");
+  if (!tile) return;
+  const group = document.querySelectorAll(`.stile[data-group="${tile.dataset.group}"]`);
+  const wasOn = tile.classList.contains("on");
+  group.forEach((t) => t.classList.remove("on"));
+  (wasOn && tile.dataset.val ? group[0] : tile).classList.add("on");
+  applyFilters();
+});
 document.addEventListener("click", (e) => {
   const chip = e.target.closest(".chip");
   if (!chip) return;
