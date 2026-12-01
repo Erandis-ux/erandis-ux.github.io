@@ -72,6 +72,7 @@ img.side { width: 260px; max-width: 40%; height: auto; border-radius: 8px; borde
 .bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .bgrid .enc { margin: 0; }
 .bsec h2 { display: flex; align-items: center; gap: 10px; }
+.bsec.exo .md b { color: #ceae33; }
 .sec-icon { height: 34px; width: 34px; object-fit: contain; }
 .filters { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 18px; display: grid; gap: 8px; }
 .frow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
