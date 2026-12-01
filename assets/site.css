@@ -127,9 +127,10 @@ img.side { width: 260px; max-width: 40%; height: auto; border-radius: 8px; borde
 .hcard em { font-style: normal; margin-top: 8px; padding: 9px 24px; border-radius: 999px; background: #14122cdd; color: #a9b8ff; font-weight: 600;
   box-shadow: 0 4px 12px #0008; transition: background .15s, color .15s; }
 .hcard:hover em { background: #8f4fb8; color: #fff; }
-.poster img { display: block; width: 100%; height: auto;
-  -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 46%, #000 58%, transparent 100%);
-          mask-image: radial-gradient(ellipse 72% 70% at 50% 46%, #000 58%, transparent 100%); }
+/* screen blend: the poster's black turns into the page colour, so there is no box; edges also fade out */
+.poster img { display: block; width: 100%; height: auto; mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse 60% 58% at 50% 50%, #000 70%, transparent 100%);
+          mask-image: radial-gradient(ellipse 60% 58% at 50% 50%, #000 70%, transparent 100%); }
 @media (max-width: 980px) {
   .home-grid { grid-template-columns: 1fr 1fr; grid-template-areas: "p p" "l r"; gap: 18px; }
   .poster { grid-area: p; max-width: 380px; justify-self: center; }
