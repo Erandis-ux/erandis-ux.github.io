@@ -139,6 +139,16 @@ img.side { width: 260px; max-width: 40%; height: auto; border-radius: 8px; borde
 .poster img { display: block; width: 100%; height: auto; mix-blend-mode: screen;
   -webkit-mask-image: radial-gradient(ellipse 60% 58% at 50% 50%, #000 70%, transparent 100%);
           mask-image: radial-gradient(ellipse 60% 58% at 50% 50%, #000 70%, transparent 100%); }
+.poster { display: flex; flex-direction: column; align-items: center; }
+.aboutbtn { margin-top: -6px; padding: 11px 34px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 17px; letter-spacing: .5px;
+  color: #fff; background: linear-gradient(90deg, #7c74e2, #8f4fb8); box-shadow: 0 6px 20px #0009, 0 0 18px #8f6bff55; transition: filter .15s, transform .15s; }
+.aboutbtn:hover { filter: brightness(1.15); transform: translateY(-2px); }
+.teamgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.teamcard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.teampic { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 25%; background: #0f1320; }
+.teamname { margin: 2px 0 8px; }
+.teamname b { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 24px; color: #fff; }
+.teamname span { color: var(--purple); font-weight: 700; font-size: 13.5px; letter-spacing: 1px; text-transform: uppercase; }
 @media (max-width: 980px) {
   .home-grid { grid-template-columns: 1fr 1fr; grid-template-areas: "p p" "l r"; gap: 18px; }
   .poster { grid-area: p; max-width: 380px; justify-self: center; }
