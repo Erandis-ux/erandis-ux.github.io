@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGI Armor Planner</title>
+<style>
+  :root {
+    --bg: #0e111a; --panel: #161a27; --panel2: #1d2233; --line: #2a3047;
+    --text: #e9ebf2; --sub: #9aa1b8; --gold: #e8b648; --good: #5cc98a; --bad: #e0646a; --blue: #7896eb;
+    --health: #e0646a; --melee: #e8b648; --grenade: #5cc98a; --super: #b48cf0; --class: #7896eb; --weapons: #e8eaf0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 26px 32px 10px; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: .5px; }
+  h2 { margin: 0 0 4px; font-size: 20px; }
+  h3 { margin: 0; font-size: 16px; }
+  .sub { color: var(--sub); font-size: 13.5px; }
+  main { padding: 10px 32px 40px; display: grid; gap: 22px; grid-template-columns: 1fr; max-width: 1500px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .step { display: inline-block; background: var(--gold); color: #111; font-weight: 700; border-radius: 50%; width: 26px; height: 26px; text-align: center; line-height: 26px; margin-right: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13.5px; }
+  button:hover { border-color: var(--gold); }
+  button.primary { background: var(--gold); color: #111; font-weight: 700; border: none; padding: 10px 22px; font-size: 15px; }
+  select, input[type=number], input[type=text] { background: #0f1320; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; font-size: 14px; }
+  input[type=number] { width: 64px; }
+  .targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 22px; margin-top: 14px; }
+  .tgt { display: grid; grid-template-columns: 100px 1fr 64px; gap: 8px; align-items: center; }
+  .chip { font-weight: 700; }
+  input[type=range] { width: 100%; accent-color: var(--gold); }
+  .pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .card.off { opacity: .75; }
+  .card .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .card label { font-size: 13px; color: var(--sub); }
+  .statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; margin: 8px 0; }
+  .statgrid div { display: flex; flex-direction: column; font-size: 12.5px; }
+  .statgrid input { width: 100%; }
+  .field { display: grid; grid-template-columns: 92px 1fr; gap: 6px; align-items: center; margin: 5px 0; }
+  .field select { width: 100%; }
+  .bonus { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 18px; margin-top: 12px; }
+  .bonus div { display: grid; grid-template-columns: 100px 64px; align-items: center; gap: 6px; }
+  .bars { display: grid; gap: 7px; margin-top: 10px; }
+  .bar { display: grid; grid-template-columns: 104px 1fr 120px; gap: 10px; align-items: center; font-size: 14px; }
+  .track { position: relative; height: 16px; background: #0f1320; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+  .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; }
+  .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; }
+  .mark100 { position: absolute; top: 0; bottom: 0; width: 1px; background: #ffffff40; left: 50%; }
+  .ok { color: var(--good); } .no { color: var(--bad); }
+  .plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin-top: 14px; }
+  .pcard { border-radius: 8px; padding: 12px 14px; background: var(--panel2); border: 1px solid var(--line); border-top: 4px solid var(--blue); }
+  .pcard.keep { border-top-color: var(--good); }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; letter-spacing: .4px; }
+  .tag.keep { background: #5cc98a26; color: var(--good); }
+  .tag.get { background: #7896eb26; color: var(--blue); }
+  .tag.exo { background: #e8b64826; color: var(--gold); }
+  .big { font-size: 18px; font-weight: 700; margin: 6px 0 2px; }
+  .line { margin: 3px 0; font-size: 14px; }
+  .line b { color: var(--text); }
+  code { display: block; background: #0f1320; border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; font-size: 12.5px; margin-top: 6px; word-break: break-all; color: #cfd6ee; }
+  .summary { font-size: 16px; margin-top: 6px; }
+  .note { background: #e8b6481a; border-left: 3px solid var(--gold); padding: 8px 12px; border-radius: 4px; margin-top: 12px; font-size: 13.5px; }
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  @media (max-width: 1000px) { .twocol { grid-template-columns: 1fr; } }
+  .muted { color: var(--sub); }
+  .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  .bunny { height: 64px; flex: none; width: auto; border-radius: 10px; box-shadow: 0 0 18px #b45fd255; }
+  .clan { color: #c77ddf; font-weight: 700; font-size: 13px; letter-spacing: 1px; }
+  .sicon { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.22em; margin-right: 5px; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+  .warn { margin-top: 8px; font-size: 12.5px; color: var(--gold); background: #e8b6481a; border-left: 3px solid var(--gold); padding: 5px 8px; border-radius: 4px; }
+  .guide summary { cursor: pointer; font-size: 16px; }
+  .guide ol, .guide ul { margin: 10px 0; padding-left: 22px; }
+  .guide li { margin: 5px 0; }
+  .guide p { margin: 10px 0 4px; }
+  /* phones */
+  @media (max-width: 600px) {
+    header { padding: 16px 14px 6px; }
+    h1 { font-size: 24px; }
+    .bunny { height: 48px; }
+    main { padding: 8px 10px 30px; gap: 14px; }
+    .panel { padding: 14px 12px; }
+    select, input[type=number], input[type=text], button { font-size: 16px; } /* stops iPhone zooming in on tap */
+    .bar { grid-template-columns: 86px 1fr 92px; gap: 6px; font-size: 13px; }
+    .tgt { grid-template-columns: 92px 1fr 64px; }
+    .field { grid-template-columns: 84px 1fr; }
+    .pieces, .plan { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img class="bunny" alt="IGI" src="data:image/png;base64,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"><div><h1>IGI ARMOR PLANNER</h1><div class="clan">I GOT ISSUES [IGI] · Destiny 2</div></div></div>
+  <div class="sub">Tell it what you want and what you're wearing. It tells you which pieces to keep, which to chase, and which tuning and stat mods to use. Everything is saved in this browser automatically.</div>
+</header>
+
+<main style="padding-bottom:0">
+  <details class="panel guide" id="guide">
+    <summary><b>How to use this planner</b> <span class="sub">(tap to open or close)</span></summary>
+    <ol>
+      <li><b>Set your targets.</b> In step 1, enter the <b>minimum</b> you want in each stat. Leave a stat at 0 if you don't care about it.</li>
+      <li><b>Enter the armor you're wearing.</b> In step 2, for each slot you have a piece in:
+        <ul>
+          <li>Tick <b>I have a piece</b>.</li>
+          <li>Pick its <b>archetype</b> (the name on the armor, such as Gunner or Grenadier) and its <b>tertiary stat</b> (its third-highest stat).</li>
+          <li>Type its <b>6 stats <span style="color:var(--gold)">without mods</span></b>. Take off the stat mod and tuning mod first, or subtract what they add. Otherwise the mods get counted twice, because you set them separately and the planner adds them itself. If you copy the numbers from the game screen, tick <b>"The stats I typed already include the masterwork bonus"</b> lower down. DIM's base stats don't include it.</li>
+          <li>Set its <b>Masterwork</b> level, its <b>tuned stat</b> (the stat its tuning slot raises), and the <b>tuning mod</b> and <b>stat mod</b> it has on now.</li>
+          <li>Tick <b>Exotic</b> on your Exotic. Tick <b>Keep</b> on any piece you never want replaced.</li>
+        </ul>
+        Leave a slot unticked if you have nothing there or would replace it anyway.</li>
+      <li><b>Add other bonuses.</b> Put stat changes from fragments or your subclass under <b>Other stat bonuses</b>, using minus numbers for penalties. Choose how many big and minor stat mods you want to plan with.</li>
+      <li><b>Press Plan my build.</b></li>
+    </ol>
+    <p><b>Reading the plan:</b></p>
+    <ul>
+      <li><span class="tag keep">KEEP</span> means keep your piece. The card shows the tuning mod, stat mod and masterwork to use on it.</li>
+      <li><span class="tag get">GO GET</span> means farm a new piece with that <b>archetype + tertiary stat</b>, plus the <b>tuned stat</b> when it matters. <b>Copy DIM search</b> gives you a search to paste into DIM so you can check whether you already own one.</li>
+      <li>The <b>bars</b> compare your stats now with your stats after the plan. The white line on each bar is your target.</li>
+      <li>If a target can't be reached, the plan shows the closest build and how many points it's short. Lower a target and plan again.</li>
+    </ul>
+    <p class="sub">Everything you type is saved only in this browser. Nothing is sent anywhere.</p>
+  </details>
+</main>
+
+<main>
+  <!-- STEP 1 -->
+  <section class="panel">
+    <h2><span class="step">1</span>What stats do you want?</h2>
+    <div class="sub">Set the minimum you want in each stat. Leave a stat at 0 if you don't care about it. 100 is the old maximum; 101 to 200 gives extra bonus effects.</div>
+    <div class="targets" id="targets"></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="panel">
+    <h2><span class="step">2</span>What are you wearing now?</h2>
+    <div class="sub">For each slot: pick the archetype, type the piece's 6 stats <b style="color:var(--gold)">without any mods</b> (no stat mod, no tuning mod; the planner adds those itself), and tick "Keep" if you never want it swapped. Tick "Exotic" on your Exotic. Empty slots are fine: the planner just fills them.</div>
+    <div class="pieces" id="pieces"></div>
+    <h3 style="margin-top:18px">Other stat bonuses</h3>
+    <div class="sub">Fragments, subclass bonuses, anything else that adds or removes stats. Use minus numbers for penalties.</div>
+    <div class="bonus" id="bonus"></div>
+    <div class="row" style="margin-top:14px">
+      <label class="sub" for="majors">Stat mods to plan with:</label>
+      <select id="majors"></select>
+      <span class="sub">Big mods give +10 and cost 3 energy. Minor mods give +5 and cost 1.</span>
+    </div>
+    <h3 style="margin-top:18px">Masterwork</h3>
+    <div class="sub">Each masterwork level adds +1 to a piece's three lowest stats, up to +5 each at Full Masterwork (Bungie's game data).</div>
+    <div class="row" style="margin-top:8px;gap:24px">
+      <label><input type="checkbox" id="typedMW"> The stats I typed already include the masterwork bonus (tick this if you copied the numbers from the game screen)</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label><input type="checkbox" id="planMW"> Plan as if I fully masterwork every piece (untick to plan with each piece's current level, and new pieces not upgraded)</label>
+    </div>
+  </section>
+
+  <div class="row"><button class="primary" id="go">Plan my build</button><button id="reset">Clear everything</button></div>
+
+  <!-- RESULTS -->
+  <section class="panel" id="results" style="display:none">
+    <h2><span class="step">3</span>Your plan</h2>
+    <div class="summary" id="verdict"></div>
+    <div class="plan" id="plan"></div>
+    <div class="twocol" style="margin-top:20px">
+      <div><h3>Right now (with the mods you listed)</h3><div class="bars" id="barsNow"></div></div>
+      <div><h3>After the plan</h3><div class="bars" id="barsPlan"></div></div>
+    </div>
+    <div class="note" id="notes"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const STATS = ["Health", "Melee", "Grenade", "Super", "Class", "Weapons"];
+// official Destiny 2 stat icons (Bungie API), tinted with each stat colour
+const ICONS = [
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAzCAQAAACQqPihAAAB80lEQVRYw+2XsW7bMBCGPxKGtsBzhi4ZigxxXiCDvGQK0Jdox2bxA0SwkdlLPfYRMhXI7gwdu9gZgg5ZWsDoaGTTcNehqMKTqEJM4bZI9U8iecdPIo/UHfTq9dekXodP9Byq72gqmVzKlYzSITKSK7mUrDnimhAuOAZKpn6dBqEgA1bMfPlLTAUhFVRBiIHMSqoPIJBRdF06A4FjLuweDYz1HoemnTGm+h4548SMfvTX1fMYuyOH7LFtwbitTM1b3bhFMLzPkZnqPvBcaEZeNUumbhua1sLPr5lSVpC5026L5tTNuXmE1Pe0EeUVKAFiQNHAGTQd/FqmjN0iBfIDpHMtWcaicxBz8GuSTswjiHfxka5Xw2+qxzxBLt4tZ+w3Oo84MO17bhs2m+BmCBSNNOCkduJjOqhhAW6JYp7X3vSYfxfTFtCf+Nboe8kL0/7C54bN1/h0LcczJnnDK9Pxwb/v6vu89uY/wMhIzjUhOH5KnZzHE8gIRkYUnOokFaROJ5zGM9UGpkpT8zSQOp2Q05IS1zAmF04AVRDiIHML6FALkwvnWgYp0ab2t9wEnm+D1BYyCn3t2nJoHrgLKgIoWQYffh3/MwKwJDcveMdD66I5YcYqgHSub0zuDStmTszMdYfdVGsx8x3UnlH9kUq6V68d6DuFzLoTywfGBQAAAABJRU5ErkJggg==",
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAzCAQAAACQqPihAAAA4ElEQVRYw2NgGAWjYBSQChixC//bBGfeZ8r/p8PQBufvZZr4z48hBc6fw7TpXyRDJIzL5IfNPCb6+GbUmlFr6GMNrnwjCmf+YXr/n/W/AJz/g+nzf87/PHADvjB+/8fFwA1392v6OHwgAa5AqybahF1Mp/+ZMrjBuEyt2BSx4NBsTrQ1lxkYGCQJqR9eCZpO1rAQpWorw3NcUoyXqWfNUaYrlPlmUAWa0T8xvPJq1LEmhFLfDK8EPbyswZUE9tLH+qEJcFVrxNc3aIDpJCnWbGIgE4w21YeaNaNgFIyCQQsAhUEpJm1wnCEAAAAASUVORK5CYII=",
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAzCAQAAACQqPihAAAB00lEQVRYw+2Wv0tcQRDHP7sIYpEihW2sNBCsEzjwrhAEG0EwnaZKc+1V4QI2/iAIEUxhYaV/QSApUkgKrbQQQ0wOEkianIgciBbKceCOhUcKczO773JYvW+17+3sfHaGmd2FXLlyZZWzJgUpM5ng5Zuv2gbexLxMgiTIwIQXTPUGYmDCc2Z6BYE+BTLNXHu4z++ol9OYgVIC4UN7sONWnfx/NGYJsNcbiJq0tj7fQmRIHhhWwdXMvohiAJCSVCL9tSORqO2kAeFhDAKUZMI2sDBX1IG+KASg357Wk9Zk3h///fpKA3jEMCfUgAEKnHMAwHh8FxqmxYL/CcBjAD76fQhTDFPzaxAGKVD3awBhHBgRM2gtaYv+CCA8pZKQMihK2aoBBeO/tCGvUmoRgEkpixqQUQJSopoMuQVVNJB+dI5JJV7ud1QSJcW6o2JSIf8D6vxbdRVe86wLDL7jHZU1LV0qx+S6H+l9M8uTbhx2fn+qZ5YbkNEuKA0FrtnLFr8yQ1osZ8T4FstcZMS888rWjL7xDd5wnQHy3u+qvqx1/jsbyZBDt2l4stf6T2wnQU7civVSix42bp0fUUjTLbpLc7tRzLVb4ixi9Nb9SYo5V65cGXQDiK9vesV3DT4AAAAASUVORK5CYII=",
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAzCAQAAACQqPihAAAEkElEQVRYw+2XX2yTVRTAf+eyDShQxeq6QmSg0pCgGIki8U+yKA+YYOKDvpgQDOFB8F+M4hi4MQrrCAFjNLgYeSA6jOGxvkhERcQYSIiACEpCCBJlqwylYSAbnONDb7u2+0pXAm87L+39vnPP79xz7j33fDAqo1Kt2A3McVVDnH1uVc+qegJ3MdEitwxjEV0IYPVAFEAf09BNxljEkl43CjQAcBuJkYJGhLGIJYnRCx5RD0CaOAmdeJMwFrUkMfCYfNDoBeJ0WvgmYLSBjcQApLc4aH7caB2VQRUwFpZOv6/+lcEcRuoBZJB/ciCtqxKjU7VLF+ROhmRsM8cBOAZgNdwBFrEaAE4BcJQP3YB3a4w+o59orHIm0Jc0pV32+NBp14f1tay/OlVTmtKUTsmuVd/RhwpmNunHmtIXh1uVwHw8yzKEk3zqfi5xYq61A7C29I0+wmKmY3S5r4ZbrAmM5Jd23t7iXtbpUba7EwWYqP8TLULMZgmzgAG2uJ+CLAZiQH7UDGsIcT+bdT+fuT+KzUseYzNsCXMB6Ge9OxZsLwBjtTII7hdrsXYmA48yT/eww6Wt1uJeJwagMRbbEx7cZ2uzzpgTrZgba7R1bHP7ALSeBFP8i6t8xwO+zABy0M7zdH6nnpE26QPQJl7I/S+LsUbrIAxscykAC9taZlJJjrPeXQTQ51gKnJXVxSAXCIFl2gQgGVrkYAXIflo9ZBFLAYhZ0qJlMHpfHgIH5AevMMAGvrkO5GtJ5g4n35LblTE2asOQUj5oGidBKA/plGsFq8S6Ca5bv7uVhUMN0c4sb7rPWlxP0Wp0cgFkfzEEBMoVx/HFQ3eJdzninYtIZ+6ayNWuS/yd121gwjBzAwRLueclksNckTWc9s+CSvupMvNPFg+1jjbmFATtYhEGJFMepNO5uwxmfmGiNUSiCNJTEPYhsbB10OgHf7LSb9NpJMvmBumzZpcGsLHWQTwIUnJuilb0m2QhDbKO69yOFmG9v/gGSPuHZ625EDLsWpOMrOIEsFc+kKyRZL4ru8AX9OdVv8fHnZhtsDCIyRYOAGdltUuX2B3un4Z4XnbINdDJuT4A2CXbpV/bfTXe5zZZ2JbR5N+ellXSD1Zry2VHaUUrc60Ny9QZtmZLvK5gIQA7XTeAPWgrvCMnaHOXytkq23JoyBI0AoN0y+v5e6S3+FcOy6vs5CoQl9byjUcZjI0lwT3AYV5xO4dqgvSU4JBB1y1vcBxsNm02pgqM1lkrcS7wnmvN7hiLaD2A+dRmezSdZLcDyBlpZiv9zLGWYFAAxpy0MIfdLHd7AEx0ER/J8iHzGOcAaLYuXWiA4HbJy+xlnr0ZhAnqBWrtMi3uV7+ymL3NTMN3nhn9j3Gc82GcwQRW2FP6vvsL5AKbdTcLTMRGgJErbCoY9nEZgHrLbss007KZ0XFMAmC85E4Q7hCHqtgCBQoDJDgC1BDJJ78X8t3NaVkjmYpWKikMgSzbOffkMBYdKWSE3zcelPU+ncMQHSmkCtE6nQ2g8zXl/z05ki+bGxSboSm985aZz2Oo/nN9VEaF/wFSwdDOO7hGOgAAAABJRU5ErkJggg==",
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAzCAQAAACQqPihAAADHElEQVRYw+2Wz0tUURTHP+fa6GC4GBJSoqhcVNAqAhchGVpWmjZajrZpU+v2teoPCFq2aK0p/qAUKgILjECqgUD6tSiCwBaJC1PM7J4W73rfTOqMb0ZaxJxZzH3n3ns+8z3n3XsGSlayqKb7/gHE7rLDuiPqLhOZc4GYJqNukg0SU6YVWY4Vswxga7iDYZmrZg5AK7QsK9yS2PXibdsAc5QbWY7bTACQwgDldHEXQFu4krXvOtOFJ21GngHYao47zylbBSAPmdtMgM1hhlwqur36OEkA+cXoVmG+y4TT0pzhbfN65rcGMyi/ASSZVck45wDkJyNbgJFZeQJgE9ry19Q5Wwkg4/n15MXoaKCFLsqd65f73k6H0zNeLGZOHgLYKk47j+WWn213p+s+C8VhhiX47Umv5al5wdSqHm0DMIs8KAYzL4+dljavZQCkz6/odHrGWSocMyI/Aegg7jzPzTeQz/LaPVfpWQAzn7s+uTDzMg5gK2l1HuWeG/T7Vec1BsBoLj25MGNey3av5avb9pG08yX0jNPzuBDMQlBWG6d91SWDGfMDftSlwbEdYTk65oFZBKDVa5mSLwD2EIB55+/ihDYDmDkeRcTIEmMAWkGn9/UB2Bpu2gQA4fvWHXQdGWUlmpo35geAtlHlPC/lMwAp4nQBmGneurlqPQkgs/I+mhoANBbWJaiFreYEcNrdzmGtkmrCfVFqA+gZEm6YNh+D9LjuGXSbNB/cfK025oqUA6OxIDkAwXnJ6Dir3SY8PynNESsXpslrmTZBzjszumdHoJJPXs+xAjBaRrd/CN6xBKcyFrTaShAI9fRoAZiTVHstwQkJOw6E3WbK69mtDRExasK6yBCAraSBhaxPk8ZAYNhvu7iRno3+pzWy0w0/SBrALHJ5/bUyqT3sBmCv1vtelF+NGlI+SD95TFi9t4He9fWsn7QGat3ok6TJazLJjBvu16ObTJqi4Tum9lp+jJJxN6d4tTlMg8s0QB11+TFZdkCPrM3AmqQpYV0KM+1Z61uLqWdPcRgO2sN5MfQWCQG4tAUxSlaykv1X9gdt4Or3C86nPwAAAABJRU5ErkJggg==",
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADMAAAAzCAQAAACQqPihAAADnklEQVRYw+2XT2hcdRDHP/NLiGXrbtCiJiqIVXpJUaikil5sRdp6K/QgUtJDQRKKkKS31iRqqwUra8VzoV7yx+MeCiKiom3RogdtUAKJRNJ4sDX6Xkwbk8542Le/ffvvZV8U6yGzh52Z32/mO/N9vzfvPdiQDfkvRNJsNontN7HmI1tTwbzJdm9c4Vjzke7fpmcdMIbu0iHNlGz5qrxW1jWjQ7ormcGEa2ObbYCdwBTDbilK+RIvAjDuRiNPm7xuXcBlycufqbvRDsuzE4BtvOE7+q7yX9sYti4Auu2MdqSE0Q45Rac3tzHYIL6fx7x+n5zS+1PA6J28Zlu8ucq4nG7A+XuMsepp3sKIZpuEMeQo5armZcCNynIDmGU3Rj/z3tHJ0XqHoR7MHnvCG1MMyiyJ4n5mkClv7rB9TcBohh5vXC2fsUSgJYa56s2DtnntbvZTYneFk25Jd2tB+zRT/LEpWttU8mifFnS3W+IEf0VrWdtfnbRq2Fir7fXGqCtVuI9qIoZr6p3XMQ5Fxl6bkJWEbqyb9khdkMLadMVFCvwWqTnrTuyGp7x2PlbPDFcA5JnyMZfrdgGA7WyNPCt6noPR8pNcrCihhrSs5KxdsnwvAYA+yA6m3SSAvhWf0O4YgHbxCN+6OQDLWReBBISEciuhG1llgYUKVueYS6LKTTLpowMuNdiVjv/1SkU3muEwISEhAX8QSsCiaDNpzJG1LFnayZElS5az8TuuAkZa7fmKYEAPu1/XAtF77Gy1Tz643aRVyCIhAWGjoVlR+bJd9mQ1AXODkwSEEhKmeW+RgBNFzSBnRbgbDWFkha//GTkCAUGt//ZcG72XpyOWb7ozaZPpK+QIJLBFLrpfEmDkph2iJQr6wn2TBsQeL94OBiqfJJImARe88bLdkaKTNuv1WS7J74kwwDilM9ZpR1Ictz4eKLXFh9WLNTBujo+88az10JRoD89542P5aU0Y4Bzl8XJAj1hLMoQ57eWAJ+w652r31IFxS5wuv3uxx/IaPbhiXq/bQ/YOL5S99rZbbAoG3I/kKV+Wh+m34om8Ftt0DcBabJBHY9733Q91M9Ynwn0peUqPgFl5VYq1T8e2TAPILRmi9B5n5N2nDfI1Ylw+Z4gQmJXjUhof8VEU6RLIcWaBRRl2n7Ee0bu013Jxj41oQQtasJEKb0579e6kTKm+PUG38i6CMeBm0sSlHJ1uhglgIh3IuiT2SbIhG/I/k78BAZxEA4OCcUoAAAAASUVORK5CYII="
+];
+const ico = (i) => `<span class="sicon si-${i}"></span>`;
+const COLORS = ["var(--health)", "var(--melee)", "var(--grenade)", "var(--super)", "var(--class)", "var(--weapons)"];
+const SLOTS = ["Helmet", "Arms", "Chest", "Legs", "Class Item"];
+const DIM_SLOT = ["is:helmet", "is:gauntlets", "is:chest", "is:leg", "is:classitem"];
+// archetypes, primary and secondary stat, checked against Bungie's game data (Nov 2026)
+const ARCH = [
+  ["Bulwark", 0, 4], ["Brawler", 1, 0], ["Grenadier", 2, 3], ["Paragon", 3, 1], ["Specialist", 4, 5], ["Gunner", 5, 2],
+  ["Siegebreaker", 0, 2], ["Skirmisher", 1, 5], ["Demolitionist", 2, 4], ["Colossus", 3, 0], ["Reaver", 4, 1], ["Powerhouse", 5, 3],
+];
+// a Tier 5 piece: 30 primary, 25 secondary, 20 tertiary, 5 in the other three
+const T5 = { pri: 30, sec: 25, ter: 20, other: 5 };
+const CAP = 200;
+
+const blankPiece = () => ({ has: false, exotic: false, keep: false, arch: "", ter: "", stats: [0, 0, 0, 0, 0, 0], tuned: -1, tuning: "none", mod: "none", mw: 0 });
+const blankState = () => ({ targets: [0, 0, 0, 0, 0, 0], bonus: [0, 0, 0, 0, 0, 0], majors: 5, pieces: SLOTS.map(blankPiece), typedIncludesMW: false, planFullMW: true });
+let S = load() || blankState();
+// older saves: fill in fields added later
+S = Object.assign(blankState(), S);
+S.pieces = S.pieces.map((p) => Object.assign(blankPiece(), p));
+
+function load() { try { return JSON.parse(localStorage.getItem("d2ArmorPlanner")); } catch (e) { return null; } }
+function save() { localStorage.setItem("d2ArmorPlanner", JSON.stringify(S)); }
+const el = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+/* ---------- UI: targets ---------- */
+function buildTargets() {
+  const t = el("targets");
+  t.innerHTML = "";
+  STATS.forEach((s, i) => {
+    const d = document.createElement("div");
+    d.className = "tgt";
+    d.innerHTML = `<span class="chip" style="color:${COLORS[i]}">${ico(i)}${s}</span>
+      <input type="range" min="0" max="200" step="5" value="${S.targets[i]}">
+      <input type="number" min="0" max="200" step="5" value="${S.targets[i]}">`;
+    const [r, n] = d.querySelectorAll("input");
+    r.oninput = () => { n.value = r.value; S.targets[i] = num(r.value); save(); };
+    n.oninput = () => { S.targets[i] = clamp(num(n.value), 0, 200); r.value = S.targets[i]; save(); };
+    t.appendChild(d);
+  });
+}
+
+/* ---------- UI: pieces ---------- */
+function statOptions(sel, withNone, noneLabel) {
+  let h = withNone ? `<option value="-1">${noneLabel}</option>` : "";
+  STATS.forEach((s, i) => { h += `<option value="${i}" ${sel === i ? "selected" : ""}>${s}</option>`; });
+  return h;
+}
+function tuningOptions(p) {
+  let h = `<option value="none">None</option><option value="bal" ${p.tuning === "bal" ? "selected" : ""}>Balanced Tuning (+1 to its 3 lowest)</option>`;
+  if (p.tuned >= 0) {
+    STATS.forEach((s, i) => {
+      if (i === p.tuned) return;
+      const v = `${p.tuned},${i}`;
+      h += `<option value="${v}" ${p.tuning === v ? "selected" : ""}>+${STATS[p.tuned]} / -${s}</option>`;
+    });
+  }
+  return h;
+}
+function modOptions(sel) {
+  let h = `<option value="none">None</option>`;
+  STATS.forEach((s, i) => { h += `<option value="M${i}" ${sel === "M" + i ? "selected" : ""}>${s} Mod (+10)</option>`; });
+  STATS.forEach((s, i) => { h += `<option value="m${i}" ${sel === "m" + i ? "selected" : ""}>Minor ${s} Mod (+5)</option>`; });
+  return h;
+}
+function buildPieces() {
+  const box = el("pieces");
+  box.innerHTML = "";
+  SLOTS.forEach((slot, idx) => {
+    const p = S.pieces[idx];
+    const c = document.createElement("div");
+    c.className = "card" + (p.has ? "" : " off");
+    let archOpts = `<option value="">Pick archetype</option>`;
+    ARCH.forEach(([n, a, b]) => { archOpts += `<option value="${n}" ${p.arch === n ? "selected" : ""}>${n} (${STATS[a]} / ${STATS[b]})</option>`; });
+    c.innerHTML = `
+      <div class="head"><h3>${slot}</h3>
+        <label><input type="checkbox" class="has" ${p.has ? "checked" : ""}> I have a piece</label></div>
+      <div class="body" style="${p.has ? "" : "display:none"}">
+        <div class="row" style="gap:14px">
+          <label><input type="checkbox" class="exo" ${p.exotic ? "checked" : ""}> Exotic</label>
+          <label><input type="checkbox" class="keep" ${p.keep ? "checked" : ""}> Keep (never swap)</label>
+        </div>
+        <div class="field"><label>Archetype</label><select class="arch">${archOpts}</select></div>
+        <div class="field"><label>Tertiary stat</label><select class="ter">${statOptions(p.ter === "" ? -1 : Number(p.ter), true, "Unknown")}</select></div>
+        <div class="warn">Type the stats <b>without mods</b>: take off the stat mod and tuning mod first, or subtract them. Set them in the boxes below instead.</div>
+        <div class="statgrid">${STATS.map((s, i) => `<div><span style="color:${COLORS[i]}">${ico(i)}${s}</span><input type="number" min="0" max="45" value="${p.stats[i]}" data-i="${i}"></div>`).join("")}</div>
+        <div class="field"><label>Masterwork</label><select class="mw">${[0, 1, 2, 3, 4, 5].map((l) => `<option value="${l}" ${p.mw === l ? "selected" : ""}>${l === 0 ? "Not upgraded (0)" : l === 5 ? "Full Masterwork (5)" : "Level " + l}</option>`).join("")}</select></div>
+        <div class="field"><label>Tuned stat</label><select class="tuned">${statOptions(p.tuned, true, "None / not Tier 5")}</select></div>
+        <div class="field"><label>Tuning mod</label><select class="tuning">${tuningOptions(p)}</select></div>
+        <div class="field"><label>Stat mod</label><select class="mod">${modOptions(p.mod)}</select></div>
+        <div class="sub">Total on piece: <b class="tot">${pieceTotalText(p)}</b></div>
+      </div>`;
+    const q = (s) => c.querySelector(s);
+    q(".has").onchange = (e) => { p.has = e.target.checked; save(); buildPieces(); };
+    q(".exo").onchange = (e) => {
+      if (e.target.checked) S.pieces.forEach((o, j) => { if (j !== idx) o.exotic = false; });
+      p.exotic = e.target.checked; save(); buildPieces();
+    };
+    q(".keep").onchange = (e) => { p.keep = e.target.checked; save(); };
+    q(".arch").onchange = (e) => { p.arch = e.target.value; save(); };
+    q(".ter").onchange = (e) => { p.ter = e.target.value === "-1" ? "" : e.target.value; save(); };
+    c.querySelectorAll(".statgrid input").forEach((inp) => {
+      inp.oninput = () => { p.stats[Number(inp.dataset.i)] = clamp(num(inp.value), 0, 60); q(".tot").textContent = pieceTotalText(p); save(); };
+    });
+    q(".mw").onchange = (e) => { p.mw = Number(e.target.value); q(".tot").textContent = pieceTotalText(p); save(); };
+    q(".tuned").onchange = (e) => { p.tuned = Number(e.target.value); if (p.tuning !== "bal") p.tuning = "none"; save(); buildPieces(); };
+    q(".tuning").onchange = (e) => { p.tuning = e.target.value; save(); };
+    q(".mod").onchange = (e) => { p.mod = e.target.value; save(); };
+    box.appendChild(c);
+  });
+}
+
+function buildBonus() {
+  const b = el("bonus");
+  b.innerHTML = "";
+  STATS.forEach((s, i) => {
+    const d = document.createElement("div");
+    d.innerHTML = `<span style="color:${COLORS[i]}">${ico(i)}${s}</span><input type="number" step="5" min="-60" max="60" value="${S.bonus[i]}">`;
+    d.querySelector("input").oninput = (e) => { S.bonus[i] = num(e.target.value); save(); };
+    b.appendChild(d);
+  });
+  const m = el("majors");
+  m.innerHTML = "";
+  for (let k = 5; k >= 0; k--) m.innerHTML += `<option value="${k}" ${S.majors === k ? "selected" : ""}>${k} big + ${5 - k} minor</option>`;
+  m.onchange = () => { S.majors = Number(m.value); save(); };
+  el("typedMW").checked = S.typedIncludesMW;
+  el("typedMW").onchange = (e) => { S.typedIncludesMW = e.target.checked; save(); buildPieces(); };
+  el("planMW").checked = S.planFullMW;
+  el("planMW").onchange = (e) => { S.planFullMW = e.target.checked; save(); };
+}
+
+/* ---------- maths ---------- */
+const add = (a, b) => a.map((v, i) => v + b[i]);
+const zero = () => [0, 0, 0, 0, 0, 0];
+function lowest3(stats) {
+  return stats.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 3).map((x) => x[1]);
+}
+// masterwork: +level to the piece's three lowest base stats
+function mwVec(base, level) {
+  const v = zero();
+  if (level > 0) for (const i of lowest3(base)) v[i] += level;
+  return v;
+}
+// the piece's stats without masterwork, whichever way the user typed them
+function baseOf(p) {
+  if (!S.typedIncludesMW || !p.mw) return p.stats.slice();
+  const v = p.stats.slice();
+  for (const i of lowest3(p.stats)) v[i] = Math.max(0, v[i] - p.mw);
+  return v;
+}
+function pieceTotalText(p) {
+  const b = baseOf(p), sumB = b.reduce((x, y) => x + y, 0);
+  const withMW = add(b, mwVec(b, p.mw)).reduce((x, y) => x + y, 0);
+  return p.mw ? `${withMW} (${sumB} base + ${withMW - sumB} masterwork)` : `${sumB} (not masterworked)`;
+}
+function tuningVec(stats, tuning) {
+  const v = zero();
+  if (tuning === "bal") { for (const i of lowest3(stats)) v[i] += 1; }
+  else if (tuning && tuning !== "none") { const [p, m] = tuning.split(",").map(Number); v[p] += 5; v[m] -= 5; }
+  return v;
+}
+function modVec(mod) {
+  const v = zero();
+  if (mod && mod !== "none") v[Number(mod.slice(1))] += mod[0] === "M" ? 10 : 5;
+  return v;
+}
+const finalTotals = (raw) => raw.map((v) => clamp(v, 0, CAP));
+function deficitSq(tot, tgt) { let s = 0; for (let i = 0; i < 6; i++) { const d = Math.max(0, tgt[i] - tot[i]); s += d * d; } return s; }
+function missingSum(tot, tgt) { let s = 0; for (let i = 0; i < 6; i++) s += Math.max(0, tgt[i] - tot[i]); return s; }
+
+// greedy stat mods: each mod goes to the stat with the biggest gap; big mods first
+function planMods(raw, tgt, majors) {
+  const t = raw.slice(); const mods = [];
+  const sizes = [...Array(majors).fill(10), ...Array(5 - majors).fill(5)];
+  for (const size of sizes) {
+    let pick = -1, best = 0;
+    for (let i = 0; i < 6; i++) { const d = tgt[i] - Math.max(0, t[i]); if (d > best) { best = d; pick = i; } }
+    if (pick < 0) break;
+    t[pick] += size; mods.push((size === 10 ? "M" : "m") + pick);
+  }
+  return { raw: t, mods };
+}
+function scoreOf(raw, tgt) {
+  const f = finalTotals(raw);
+  return deficitSq(f, tgt) * 1000 - f.reduce((a, b) => a + b, 0);
+}
+
+// full evaluation of one set of 5 pieces: choose tuning per piece, then stat mods
+function evaluate(pieces, tgt, bonus, majors) {
+  let raw = add(pieces.reduce((acc, p) => add(acc, p.stats), zero()), bonus);
+  const tun = pieces.map(() => "none");
+  const order = pieces.map((p, i) => i).sort((a, b) => (pieces[b].tuned >= 0) - (pieces[a].tuned >= 0));
+  for (const i of order) {
+    const p = pieces[i];
+    if (p.tuned === -1 && !p.isNew) continue; // no tuning socket
+    const opts = ["none", "bal"];
+    const pluses = p.isNew ? [0, 1, 2, 3, 4, 5] : [p.tuned];
+    for (const a of pluses) for (let b = 0; b < 6; b++) if (b !== a) opts.push(`${a},${b}`);
+    let best = null, bestScore = Infinity;
+    for (const o of opts) {
+      const r = add(raw, tuningVec(p.base, o));
+      // closer to the targets wins; on a tie prefer Balanced (free stats), then nothing, then a +/- swap
+      const sc = deficitSq(finalTotals(planMods(r, tgt, majors).raw), tgt) * 10 + (o === "bal" ? 0 : o === "none" ? 1 : 2);
+      if (sc < bestScore - 1e-9) { bestScore = sc; best = o; }
+    }
+    tun[i] = best;
+    raw = add(raw, tuningVec(p.base, best));
+  }
+  const m = planMods(raw, tgt, majors);
+  const tot = finalTotals(m.raw);
+  return { tun, mods: m.mods, totals: tot, sq: deficitSq(tot, tgt), miss: missingSum(tot, tgt) };
+}
+
+function newOptions() {
+  const out = [];
+  for (const [name, a, b] of ARCH) {
+    for (let t = 0; t < 6; t++) {
+      if (t === a || t === b) continue;
+      const stats = STATS.map((_, i) => (i === a ? T5.pri : i === b ? T5.sec : i === t ? T5.ter : T5.other));
+      const lvl = S.planFullMW ? 5 : 0;
+      out.push({ isNew: true, arch: name, ter: t, base: stats, stats: add(stats, mwVec(stats, lvl)), mwLevel: lvl, tuned: -2 });
+    }
+  }
+  return out;
+}
+
+function plan() {
+  const tgt = S.targets, bonus = S.bonus, majors = S.majors;
+  const NEW = newOptions();
+  const userExotic = S.pieces.findIndex((p) => p.has && p.exotic);
+  const cands = S.pieces.map((p, i) => {
+    const base = baseOf(p), lvl = S.planFullMW ? 5 : p.mw;
+    const mine = p.has ? [{ isNew: false, slot: i, arch: p.arch, ter: p.ter, base, stats: add(base, mwVec(base, lvl)), mwLevel: lvl, tuned: p.tuned }] : [];
+    if (p.has && (p.keep || p.exotic)) return mine;
+    return [...mine, ...NEW];
+  });
+  // beam search, slot by slot; score = optimistic gap left + tiny nudge to keep your own pieces
+  const BEAM = 2500;
+  const capacity = majors * 10 + (5 - majors) * 5 + 25;
+  let beam = [{ sum: add(zero(), bonus), picks: [], repl: 0 }];
+  for (let s = 0; s < 5; s++) {
+    const left = 4 - s;
+    const next = [];
+    for (const node of beam) {
+      for (const c of cands[s]) {
+        const sum = add(node.sum, c.stats);
+        let gap = 0, near = 0;
+        for (let i = 0; i < 6; i++) {
+          gap += Math.max(0, tgt[i] - (sum[i] + left * 30));
+          near += Math.max(0, tgt[i] - sum[i]);
+        }
+        const repl = node.repl + (c.isNew ? 1 : 0);
+        next.push({ sum, picks: [...node.picks, c], repl, score: Math.max(0, gap - capacity) + near * 1e-3 + repl * 1e-2 });
+      }
+    }
+    next.sort((a, b) => a.score - b.score);
+    beam = next.slice(0, BEAM);
+  }
+  let best = null;
+  for (const node of beam) {
+    const ev = evaluate(node.picks, tgt, bonus, majors);
+    const key = [ev.sq, node.repl, -ev.totals.reduce((a, b) => a + b, 0)];
+    if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && (key[1] < best.key[1] || (key[1] === best.key[1] && key[2] < best.key[2])))) {
+      best = { key, node, ev };
+    }
+  }
+  return { best, userExotic };
+}
+
+function currentTotals() {
+  let raw = S.bonus.slice();
+  S.pieces.forEach((p) => {
+    if (!p.has) return;
+    const base = baseOf(p);
+    raw = add(raw, add(base, mwVec(base, p.mw)));
+    raw = add(raw, tuningVec(base, p.tuning));
+    raw = add(raw, modVec(p.mod));
+  });
+  return finalTotals(raw);
+}
+
+/* ---------- results ---------- */
+function bars(boxId, totals) {
+  const box = el(boxId);
+  box.innerHTML = "";
+  STATS.forEach((s, i) => {
+    const t = S.targets[i], v = totals[i];
+    const good = v >= t;
+    const d = document.createElement("div");
+    d.className = "bar";
+    d.innerHTML = `<span style="color:${COLORS[i]};font-weight:700">${ico(i)}${s}</span>
+      <div class="track"><div class="mark100"></div><div class="fill" style="width:${(v / 2).toFixed(1)}%;background:${COLORS[i]};opacity:.85"></div>
+      ${t > 0 ? `<div class="mark" style="left:calc(${(t / 2).toFixed(1)}% - 1px)"></div>` : ""}</div>
+      <span><b>${v}</b> ${t > 0 ? `<span class="${good ? "ok" : "no"}">/ ${t} ${good ? "✓" : "(" + (v - t) + ")"}</span>` : '<span class="muted">no target</span>'}</span>`;
+    box.appendChild(d);
+  });
+}
+function tuningLabel(t, stats) {
+  if (!t || t === "none") return "None needed";
+  if (t === "bal") return `Balanced Tuning (+1 ${lowest3(stats).map((i) => STATS[i]).join(", +1 ")})`;
+  const [p, m] = t.split(",").map(Number);
+  return `+${STATS[p]} / -${STATS[m]}`;
+}
+function mwAdvice(now, planned, base) {
+  const low = lowest3(base).map((i) => STATS[i]).join(", ");
+  if (now >= 5) return `Full Masterwork already (+5 to ${low})`;
+  if (planned === 5) return `Upgrade it from level ${now} to Full Masterwork: +${5 - now} more to ${low}`;
+  return now ? `Level ${now} (+${now} to ${low})` : "Not upgraded";
+}
+function modLabel(m) {
+  if (!m) return "Free slot (no stat mod needed)";
+  const i = Number(m.slice(1));
+  return m[0] === "M" ? `${STATS[i]} Mod (+10)` : `Minor ${STATS[i]} Mod (+5)`;
+}
+function dimQuery(slot, c, tuning) {
+  let q = `${DIM_SLOT[slot]} exactperk:${c.arch.toLowerCase()} tertiarystat:${STATS[c.ter].toLowerCase()}`;
+  if (tuning && tuning !== "none" && tuning !== "bal") q += ` tunedstat:${STATS[Number(tuning.split(",")[0])].toLowerCase()}`;
+  return q;
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  const old = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => (btn.textContent = old), 1200);
+}
+
+function run() {
+  const btn = el("go");
+  btn.textContent = "Planning…"; btn.disabled = true;
+  setTimeout(() => {
+    const { best, userExotic } = plan();
+    btn.textContent = "Plan my build"; btn.disabled = false;
+    el("results").style.display = "";
+    const { node, ev } = best;
+    const hit = ev.miss === 0;
+    const newCount = node.repl;
+    el("verdict").innerHTML = (hit
+      ? `<span class="ok"><b>✓ Every target can be reached.</b></span> `
+      : `<span class="no"><b>✗ Not every target fits.</b></span> This is the closest build: it misses by <b>${ev.miss}</b> points in total. Lower a target or two and plan again. `) +
+      (newCount === 0 ? "You don't need any new armor, only the right tuning and mods." : `You need <b>${newCount}</b> new piece${newCount > 1 ? "s" : ""}.`);
+    const planBox = el("plan");
+    planBox.innerHTML = "";
+    const modsLeft = ev.mods.slice();
+    let exoticNoteNeeded = userExotic < 0;
+    node.picks.forEach((c, slot) => {
+      const tun = ev.tun[slot];
+      const mod = modsLeft.shift();
+      const d = document.createElement("div");
+      const mineExo = !c.isNew && S.pieces[slot].exotic;
+      d.className = "pcard" + (c.isNew ? "" : " keep");
+      if (c.isNew) {
+        const q = dimQuery(slot, c, tun);
+        const tunedHint = tun && tun !== "none" && tun !== "bal" ? STATS[Number(tun.split(",")[0])] : "any";
+        d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span class="tag get">GO GET</span></div>
+          <div class="big">${c.arch} · ${STATS[c.ter]} tertiary</div>
+          <div class="line muted">Tier 5 ${SLOTS[slot].toLowerCase()}: ${c.base.map((v, i) => `${STATS[i]} ${v}`).join(", ")}</div>
+          <div class="line">Masterwork: <b>${c.mwLevel === 5 ? "Fully masterwork it (+5 to " + lowest3(c.base).map((i) => STATS[i]).join(", ") + ")" : "Not counted"}</b></div>
+          <div class="line">Tuned stat: <b>${tunedHint}</b></div>
+          <div class="line">Tuning mod: <b>${tuningLabel(tun, c.base)}</b></div>
+          <div class="line">Stat mod: <b>${modLabel(mod)}</b></div>
+          <code>${q}</code><button style="margin-top:6px" class="cp">Copy DIM search</button>`;
+        d.querySelector(".cp").onclick = (e) => copy(q, e.target);
+      } else {
+        const p = S.pieces[slot];
+        d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span>${mineExo ? '<span class="tag exo">EXOTIC</span> ' : ""}<span class="tag keep">KEEP</span></span></div>
+          <div class="big">Your ${p.arch || "piece"}${p.ter !== "" ? " · " + STATS[Number(p.ter)] + " tertiary" : ""}</div>
+          <div class="line muted">${c.base.map((v, i) => `${STATS[i]} ${v}`).join(", ")} (before masterwork)</div>
+          <div class="line">Masterwork: <b>${mwAdvice(p.mw, c.mwLevel, c.base)}</b></div>
+          <div class="line">Tuning mod: <b>${p.tuned === -1 ? "No tuning socket" : tuningLabel(tun, c.base)}</b></div>
+          <div class="line">Stat mod: <b>${modLabel(mod)}</b></div>`;
+      }
+      planBox.appendChild(d);
+    });
+    bars("barsNow", currentTotals());
+    bars("barsPlan", ev.totals);
+    const notes = [];
+    if (exoticNoteNeeded) notes.push("You haven't marked an Exotic. Any one of the GO GET pieces can be your Exotic instead: look for an Exotic with the same archetype and tertiary (Exotic focusing lets you pick the archetype).");
+    notes.push("New pieces are assumed to be Tier 5 (30 / 25 / 20 / 5 / 5 / 5). Lower tiers have lower stats, so a Tier 3 or 4 drop will come up short.");
+    notes.push(S.planFullMW
+      ? "This plan counts every piece as fully masterworked (+5 to each piece's three lowest stats). Pieces that aren't there yet say how many levels they still need. Untick the masterwork box to plan with what you have now."
+      : "This plan uses each piece's current masterwork level, and new pieces are counted as not upgraded.");
+    notes.push("Stat mods can go on any piece; the planner just lists one per slot. Make sure each piece has the energy for them (big mods cost 3, minor mods cost 1).");
+    notes.push("Balanced Tuning is assumed to give +1 to that piece's three lowest stats. The tuned stat on a new drop is random, so the DIM search asks for the one the plan uses.");
+    el("notes").innerHTML = notes.map((n) => "• " + n).join("<br>");
+    el("results").scrollIntoView({ behavior: "smooth" });
+  }, 30);
+}
+
+el("go").onclick = run;
+el("reset").onclick = () => {
+  if (!confirm("Clear all targets and armor?")) return;
+  S = { targets: [0, 0, 0, 0, 0, 0], bonus: [0, 0, 0, 0, 0, 0], majors: 5, pieces: SLOTS.map(blankPiece) };
+  save(); buildTargets(); buildPieces(); buildBonus(); el("results").style.display = "none";
+};
+// icon styles: one mask per stat, filled with the stat colour
+{ const st = document.createElement("style"); st.textContent = ICONS.map((u, i) => `.si-${i}{-webkit-mask-image:url(${u});mask-image:url(${u});background:${COLORS[i]}}`).join(""); document.head.appendChild(st); }
+buildTargets(); buildPieces(); buildBonus();
+// guide: open on a first visit, then remember whether it was closed
+el("guide").open = localStorage.getItem("d2ArmorPlannerGuide") !== "closed";
+el("guide").addEventListener("toggle", () => localStorage.setItem("d2ArmorPlannerGuide", el("guide").open ? "open" : "closed"));
+</script>
+</body>
+</html>
