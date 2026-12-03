@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="../assets/gate.js?v=bdd5fa87"></script>
+<script src="../assets/gate.js?v=b79b0690"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IGI Armor Planner</title>
@@ -72,6 +72,17 @@
   .clan { color: #c77ddf; font-weight: 700; font-size: 13px; letter-spacing: 1px; }
   .sicon { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.22em; margin-right: 5px; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
   .warn { margin-top: 8px; font-size: 12.5px; color: var(--gold); background: #e8b6481a; border-left: 3px solid var(--gold); padding: 5px 8px; border-radius: 4px; }
+  .imp { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 12px; background: #7896eb14; border: 1px solid #7896eb44; border-radius: 8px; }
+  .imp button.primary { padding: 8px 16px; font-size: 14px; }
+  .pick { width: 100%; margin-bottom: 6px; }
+  .setreq { display: grid; gap: 8px; margin-top: 10px; }
+  .setreq .row select { min-width: 200px; }
+  .tag.inv { background: #c77ddf26; color: #d9a3ec; }
+  .pcard.inv { border-top-color: #c77ddf; }
+  .alts { margin: 6px 0 8px; padding-left: 20px; }
+  .alts li { margin: 3px 0; font-size: 14px; }
+  .alts li.first { color: #fff; }
+  .setname { color: #d9a3ec; font-weight: 700; }
   .guide summary { cursor: pointer; font-size: 16px; }
   .guide ol, .guide ul { margin: 10px 0; padding-left: 22px; }
   .guide li { margin: 5px 0; }
@@ -117,7 +128,9 @@
     <summary><b>How to use this planner</b> <span class="sub">(tap to open or close)</span></summary>
     <ol>
       <li><b>Set your targets.</b> In step 1, enter the <b>minimum</b> you want in each stat. Leave a stat at 0 if you don't care about it.</li>
-      <li><b>Enter the armor you're wearing.</b> In step 2, for each slot you have a piece in:
+      <li><b>Pick a set bonus</b> (optional). If you're building towards a set, such as 4 pieces of Thunderhead, choose it under <b>Armor set bonus</b>. The plan then only uses pieces from that set for those slots.</li>
+      <li><b>Easiest way to fill step 2:</b> press <b>Load my armor from Bungie</b>, then <b>Fill in what I'm wearing</b>, or choose any piece from the <b>Pick from my armor</b> list in each slot. Everything below is filled in for you, with the correct stats.</li>
+      <li><b>Or type the armor you're wearing yourself.</b> In step 2, for each slot you have a piece in:
         <ul>
           <li>Tick <b>I have a piece</b>.</li>
           <li>Pick its <b>archetype</b> (the name on the armor, such as Gunner or Grenadier) and its <b>tertiary stat</b> (its third-highest stat).</li>
@@ -127,7 +140,7 @@
         </ul>
         Leave a slot unticked if you have nothing there or would replace it anyway.</li>
       <li><b>Add other bonuses.</b> Put stat changes from fragments or your subclass under <b>Other stat bonuses</b>, using minus numbers for penalties. Choose how many big and minor stat mods you want to plan with.</li>
-      <li><b>Press Plan my build.</b></li>
+      <li><b>Press Plan my build.</b> If you loaded your armor, tick <b>Also check the rest of my armor</b> first: the planner then looks through your inventory and vault for pieces that can replace farming.</li>
     </ol>
     <p><b>Reading the plan:</b></p>
     <ul>
@@ -146,12 +159,21 @@
     <h2><span class="step">1</span>What stats do you want?</h2>
     <div class="sub">Set the minimum you want in each stat. Leave a stat at 0 if you don't care about it. 100 is the old maximum; 101 to 200 gives extra bonus effects.</div>
     <div class="targets" id="targets"></div>
+    <h3 style="margin-top:18px">Armor set bonus (optional)</h3>
+    <div class="sub">Building towards a set, like Thunderhead? Pick it and how many pieces you need. The plan then only uses pieces from that set for those slots. Exotics never count towards a set.</div>
+    <div class="setreq" id="setreq"></div>
   </section>
 
   <!-- STEP 2 -->
   <section class="panel">
     <h2><span class="step">2</span>What are you wearing now?</h2>
     <div class="sub">For each slot: pick the archetype, type the piece's 6 stats <b style="color:var(--gold)">without any mods</b> (no stat mod, no tuning mod; the planner adds those itself), and tick "Keep" if you never want it swapped. Tick "Exotic" on your Exotic. Empty slots are fine: the planner just fills them.</div>
+    <div class="imp">
+      <button class="primary" id="impBtn">Load my armor from Bungie</button>
+      <select id="impClass" style="display:none"></select>
+      <button id="impWear" style="display:none">Fill in what I'm wearing</button>
+      <span class="sub" id="impStatus">Reads your armor (inventory + vault) so you don't have to type anything.</span>
+    </div>
     <div class="pieces" id="pieces"></div>
     <h3 style="margin-top:18px">Other stat bonuses</h3>
     <div class="sub">Fragments, subclass bonuses, anything else that adds or removes stats. Use minus numbers for penalties.</div>
@@ -171,6 +193,7 @@
     </div>
   </section>
 
+  <div class="row"><label id="useInvRow" class="sub" style="font-size:14.5px"><input type="checkbox" id="useInv"> Also check the rest of my armor (inventory + vault) for a combo that needs less farming</label></div>
   <div class="row"><button class="primary" id="go">Plan my build</button><button id="reset">Clear everything</button></div>
 
   <!-- RESULTS -->
@@ -207,12 +230,25 @@ const ARCH = [
   ["Bulwark", 0, 4], ["Brawler", 1, 0], ["Grenadier", 2, 3], ["Paragon", 3, 1], ["Specialist", 4, 5], ["Gunner", 5, 2],
   ["Siegebreaker", 0, 2], ["Skirmisher", 1, 5], ["Demolitionist", 2, 4], ["Colossus", 3, 0], ["Reaver", 4, 1], ["Powerhouse", 5, 3],
 ];
-// a Tier 5 piece: 30 primary, 25 secondary, 20 tertiary, 5 in the other three
-const T5 = { pri: 30, sec: 25, ter: 20, other: 5 };
+// a Tier 5 piece before masterwork: 30 primary, 25 secondary, 20 tertiary, 0 in the other three
+// (checked on real Tier 5 pieces: Full Masterwork then adds +5 to those three, giving 30/25/20/5/5/5)
+const T5 = { pri: 30, sec: 25, ter: 20, other: 0 };
 const CAP = 200;
+const CLASSES = ["Titan", "Hunter", "Warlock"];
+// armor sets (Bungie's game data); replaced by the full list from armor_db.json when it loads
+let SETS = ["AION Adapter", "AION Renewal", "Apostate's Blade", "Atheon's Memory", "Bushido", "CODA", "Circuit", "Collective Psyche", "Crota's Memory",
+  "Cruel Electrum", "Crystocrene", "Cyberserpent Null", "Dark Age", "Deep Explorer", "Disaster Corps Set", "Dreambane", "Eutechnology", "Exodus Down",
+  "Ferropotent", "First Ascent", "Flain", "Great Hunt", "Iron Battalion Set", "Iron Panoply Set", "Kentarch 3", "Last Discipline", "Legacy's Oath",
+  "Luminopotent", "Lustrous", "New Demotic", "Nezarec's Nightmare", "Oryx's Memory", "Pantheos Resplendent", "Per Audacia", "Promised", "Resonant Fury",
+  "Reverie Dawn", "Sage Protector", "Seventh Seraph", "Shrewd Survivor", "Smoke Jumper Set", "Spacewalk", "Swordmaster", "TM Custom", "Taken King",
+  "Techeun's Regalia", "Techsec", "Thriving Survivor", "Thunderhead", "Triumphal Anthem", "Twofold Crown", "Veritas", "Wayward Psyche Set",
+  "Wild Anthem", "Wildwood", "Yearning Echo"];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const blankPiece = () => ({ has: false, exotic: false, keep: false, arch: "", ter: "", stats: [0, 0, 0, 0, 0, 0], tuned: -1, tuning: "none", mod: "none", mw: 0 });
-const blankState = () => ({ targets: [0, 0, 0, 0, 0, 0], bonus: [0, 0, 0, 0, 0, 0], majors: 5, pieces: SLOTS.map(blankPiece), typedIncludesMW: false, planFullMW: true });
+const blankPiece = () => ({ has: false, exotic: false, keep: false, arch: "", ter: "", stats: [0, 0, 0, 0, 0, 0], tuned: -1, tuning: "none", mod: "none", mw: 0,
+  set: "", src: "", iid: "", name: "" });
+const blankState = () => ({ targets: [0, 0, 0, 0, 0, 0], bonus: [0, 0, 0, 0, 0, 0], majors: 5, pieces: SLOTS.map(blankPiece), typedIncludesMW: false, planFullMW: true,
+  setReq: [{ set: "", n: 4 }, { set: "", n: 2 }], useInv: false, inv: null, cls: -1 });
 let S = load() || blankState();
 // older saves: fill in fields added later
 S = Object.assign(blankState(), S);
@@ -264,6 +300,37 @@ function modOptions(sel) {
   STATS.forEach((s, i) => { h += `<option value="m${i}" ${sel === "m" + i ? "selected" : ""}>Minor ${s} Mod (+5)</option>`; });
   return h;
 }
+function setOptions(sel, noneLabel) {
+  return `<option value="">${noneLabel}</option>` + SETS.map((n) => `<option value="${esc(n)}" ${sel === n ? "selected" : ""}>${esc(n)}</option>`).join("");
+}
+function buildSetReq() {
+  const box = el("setreq");
+  box.innerHTML = "";
+  S.setReq.forEach((r, k) => {
+    const d = document.createElement("div");
+    d.className = "row";
+    d.innerHTML = `<select class="sname">${setOptions(r.set, k === 0 ? "No set bonus" : "No second set")}</select>
+      <select class="sn"><option value="2" ${r.n === 2 ? "selected" : ""}>2 pieces (2-piece bonus)</option><option value="4" ${r.n === 4 ? "selected" : ""}>4 pieces (2 + 4-piece bonus)</option></select>`;
+    d.querySelector(".sname").onchange = (e) => { r.set = e.target.value; save(); };
+    d.querySelector(".sn").onchange = (e) => { r.n = Number(e.target.value); save(); };
+    box.appendChild(d);
+  });
+}
+// one line describing an imported piece, for the "Pick from my armor" lists
+function itemLabel(it) {
+  const tot = it.base.reduce((a, b) => a + b, 0);
+  return `${it.name} · ${it.arch}${it.ter !== "" ? " · " + STATS[it.ter] + " tert." : ""}${it.tuned >= 0 ? " · " + STATS[it.tuned] + " tuned" : ""} · T${it.tier || "?"} · ${tot}${it.mw ? " MW" + it.mw : ""} · ${it.loc}`;
+}
+function invFor(slot) {
+  if (!S.inv) return [];
+  return S.inv.items.filter((it) => it.slot === slot && (it.cls === S.cls || it.cls === 3));
+}
+function fillFromItem(idx, it) {
+  const p = S.pieces[idx];
+  if (it.exo) S.pieces.forEach((o, j) => { if (j !== idx) o.exotic = false; });
+  Object.assign(p, { has: true, exotic: !!it.exo, arch: it.arch, ter: it.ter === "" ? "" : String(it.ter), stats: it.base.slice(), mw: it.mw,
+    tuned: it.tuned, tuning: it.tuning, mod: it.mod, set: it.exo ? "" : it.set, src: "bungie", iid: it.iid, name: it.name });
+}
 function buildPieces() {
   const box = el("pieces");
   box.innerHTML = "";
@@ -273,14 +340,20 @@ function buildPieces() {
     c.className = "card" + (p.has ? "" : " off");
     let archOpts = `<option value="">Pick archetype</option>`;
     ARCH.forEach(([n, a, b]) => { archOpts += `<option value="${n}" ${p.arch === n ? "selected" : ""}>${n} (${STATS[a]} / ${STATS[b]})</option>`; });
+    const mine = invFor(idx).slice().sort((a, b) => b.exo - a.exo || a.set.localeCompare(b.set) || b.base.reduce((x, y) => x + y, 0) - a.base.reduce((x, y) => x + y, 0));
+    const pick = mine.length ? `<select class="pick"><option value="">Pick from my armor (${mine.length})…</option>${mine.map((it) =>
+      `<option value="${esc(it.iid)}" ${p.iid === it.iid ? "selected" : ""}>${esc(itemLabel(it))}</option>`).join("")}</select>` : "";
     c.innerHTML = `
       <div class="head"><h3>${slot}</h3>
         <label><input type="checkbox" class="has" ${p.has ? "checked" : ""}> I have a piece</label></div>
+      ${pick}
       <div class="body" style="${p.has ? "" : "display:none"}">
+        ${p.name ? `<div class="sub" style="margin-bottom:6px">From your armor: <b style="color:var(--text)">${esc(p.name)}</b></div>` : ""}
         <div class="row" style="gap:14px">
           <label><input type="checkbox" class="exo" ${p.exotic ? "checked" : ""}> Exotic</label>
           <label><input type="checkbox" class="keep" ${p.keep ? "checked" : ""}> Keep (never swap)</label>
         </div>
+        <div class="field"><label>Armor set</label><select class="set" ${p.exotic ? "disabled" : ""}>${setOptions(p.exotic ? "" : p.set, p.exotic ? "Exotic (no set)" : "Not part of a set")}</select></div>
         <div class="field"><label>Archetype</label><select class="arch">${archOpts}</select></div>
         <div class="field"><label>Tertiary stat</label><select class="ter">${statOptions(p.ter === "" ? -1 : Number(p.ter), true, "Unknown")}</select></div>
         <div class="warn">Type the stats <b>without mods</b>: take off the stat mod and tuning mod first, or subtract them. Set them in the boxes below instead.</div>
@@ -298,6 +371,11 @@ function buildPieces() {
       p.exotic = e.target.checked; save(); buildPieces();
     };
     q(".keep").onchange = (e) => { p.keep = e.target.checked; save(); };
+    if (q(".pick")) q(".pick").onchange = (e) => {
+      const it = mine.find((x) => x.iid === e.target.value);
+      if (it) { fillFromItem(idx, it); save(); buildPieces(); }
+    };
+    q(".set").onchange = (e) => { p.set = e.target.value; save(); };
     q(".arch").onchange = (e) => { p.arch = e.target.value; save(); };
     q(".ter").onchange = (e) => { p.ter = e.target.value === "-1" ? "" : e.target.value; save(); };
     c.querySelectorAll(".statgrid input").forEach((inp) => {
@@ -344,7 +422,7 @@ function mwVec(base, level) {
 }
 // the piece's stats without masterwork, whichever way the user typed them
 function baseOf(p) {
-  if (!S.typedIncludesMW || !p.mw) return p.stats.slice();
+  if (!S.typedIncludesMW || !p.mw || p.src === "bungie") return p.stats.slice(); // loaded pieces are always base stats
   const v = p.stats.slice();
   for (const i of lowest3(p.stats)) v[i] = Math.max(0, v[i] - p.mw);
   return v;
@@ -395,7 +473,8 @@ function evaluate(pieces, tgt, bonus, majors) {
     const p = pieces[i];
     if (p.tuned === -1 && !p.isNew) continue; // no tuning socket
     const opts = ["none", "bal"];
-    const pluses = p.isNew ? [0, 1, 2, 3, 4, 5] : [p.tuned];
+    // -3: a Tier 5 piece whose tuned stat doesn't matter, so only Balanced Tuning (or nothing) is counted
+    const pluses = p.isNew ? [0, 1, 2, 3, 4, 5] : p.tuned === -3 ? [] : [p.tuned];
     for (const a of pluses) for (let b = 0; b < 6; b++) if (b !== a) opts.push(`${a},${b}`);
     let best = null, bestScore = Infinity;
     for (const o of opts) {
@@ -425,33 +504,68 @@ function newOptions() {
   return out;
 }
 
+// points in the stats that have a target (spare points there are worth more than in stats you don't care about)
+const useful = (tot) => tot.reduce((a, v, i) => a + (S.targets[i] > 0 ? v : 0), 0);
+// the set bonuses asked for in step 1, merged (choosing the same set twice adds the pieces up)
+function setNeeds() {
+  const m = {};
+  S.setReq.forEach((r) => { if (r.set) m[r.set] = (m[r.set] || 0) + Number(r.n); });
+  return Object.entries(m).map(([set, n]) => ({ set, n }));
+}
+
 function plan() {
   const tgt = S.targets, bonus = S.bonus, majors = S.majors;
   const NEW = newOptions();
+  const REQ = setNeeds();
+  const labels = ["", ...REQ.map((r) => r.set)]; // a new piece can be "any set" or one of the wanted sets
   const userExotic = S.pieces.findIndex((p) => p.has && p.exotic);
   const cands = S.pieces.map((p, i) => {
-    const base = baseOf(p), lvl = S.planFullMW ? 5 : p.mw;
-    const mine = p.has ? [{ isNew: false, slot: i, arch: p.arch, ter: p.ter, base, stats: add(base, mwVec(base, lvl)), mwLevel: lvl, tuned: p.tuned }] : [];
-    if (p.has && (p.keep || p.exotic)) return mine;
-    return [...mine, ...NEW];
+    const out = [];
+    if (p.has) {
+      const base = baseOf(p), lvl = S.planFullMW ? 5 : p.mw;
+      out.push({ kind: "cur", isNew: false, slot: i, arch: p.arch, ter: p.ter, base, stats: add(base, mwVec(base, lvl)), mwLevel: lvl, tuned: p.tuned,
+        set: p.exotic ? "" : p.set || "", cost: 0 });
+      if (p.keep || p.exotic) return out;
+    }
+    if (S.useInv && S.inv) {
+      const seen = new Set();
+      for (const it of invFor(i)) {
+        if (it.exo || (p.has && it.iid === p.iid)) continue; // your Exotic stays your choice
+        const lvl = S.planFullMW ? 5 : it.mw;
+        const key = [it.arch, it.ter, it.base.join(), lvl, it.tuned, it.set].join("|");
+        if (seen.has(key)) continue; // identical rolls: one is enough
+        seen.add(key);
+        out.push({ kind: "inv", isNew: false, slot: i, arch: it.arch, ter: it.ter, base: it.base, stats: add(it.base, mwVec(it.base, lvl)), mwLevel: lvl,
+          tuned: it.tuned, set: it.set || "", item: it, cost: 0.3 });
+      }
+    }
+    for (const n of NEW) for (const set of labels) out.push(Object.assign({}, n, { kind: "new", slot: i, set, cost: 1 }));
+    return out;
   });
-  // beam search, slot by slot; score = optimistic gap left + tiny nudge to keep your own pieces
+  // beam search, slot by slot; score = optimistic gap left + small nudges: own pieces before vault pieces before farming
   const BEAM = 2500;
   const capacity = majors * 10 + (5 - majors) * 5 + 25;
-  let beam = [{ sum: add(zero(), bonus), picks: [], repl: 0 }];
+  let beam = [{ sum: add(zero(), bonus), picks: [], cost: 0, nNew: 0, nInv: 0, cnt: REQ.map(() => 0) }];
   for (let s = 0; s < 5; s++) {
     const left = 4 - s;
     const next = [];
     for (const node of beam) {
       for (const c of cands[s]) {
+        const cnt = node.cnt.slice();
+        const k = REQ.findIndex((r) => r.set === c.set);
+        if (k >= 0) cnt[k]++;
+        let need = 0;
+        REQ.forEach((r, j) => { need += Math.max(0, r.n - cnt[j]); });
+        if (need > left) continue; // the wanted set bonus can no longer fit
         const sum = add(node.sum, c.stats);
         let gap = 0, near = 0;
         for (let i = 0; i < 6; i++) {
           gap += Math.max(0, tgt[i] - (sum[i] + left * 30));
           near += Math.max(0, tgt[i] - sum[i]);
         }
-        const repl = node.repl + (c.isNew ? 1 : 0);
-        next.push({ sum, picks: [...node.picks, c], repl, score: Math.max(0, gap - capacity) + near * 1e-3 + repl * 1e-2 });
+        const cost = node.cost + c.cost;
+        next.push({ sum, picks: [...node.picks, c], cost, cnt, nNew: node.nNew + (c.kind === "new" ? 1 : 0), nInv: node.nInv + (c.kind === "inv" ? 1 : 0),
+          score: Math.max(0, gap - capacity) + near * 1e-3 + cost * 1e-2 });
       }
     }
     next.sort((a, b) => a.score - b.score);
@@ -460,12 +574,45 @@ function plan() {
   let best = null;
   for (const node of beam) {
     const ev = evaluate(node.picks, tgt, bonus, majors);
-    const key = [ev.sq, node.repl, -ev.totals.reduce((a, b) => a + b, 0)];
-    if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && (key[1] < best.key[1] || (key[1] === best.key[1] && key[2] < best.key[2])))) {
-      best = { key, node, ev };
+    // ties: fewer new pieces, then fewer swaps, then more points in the stats you asked for, then more points overall
+    const key = [ev.sq, node.nNew, node.nInv, -useful(ev.totals), -ev.totals.reduce((a, b) => a + b, 0)];
+    let better = !best;
+    for (let j = 0; !better && j < key.length; j++) {
+      if (key[j] < best.key[j]) better = true;
+      else if (key[j] > best.key[j]) break;
     }
+    if (better) best = { key, node, ev };
   }
-  return { best, userExotic };
+  if (best) best.alts = best.node.picks.map((c, slot) => (c.kind === "new" ? alternatives(slot, best, NEW) : null));
+  return { best, userExotic, REQ };
+}
+
+// every archetype + tertiary (+ tuned stat) that would do the same job in this slot, with the other pieces unchanged
+function alternatives(slot, best, NEW) {
+  const tgt = S.targets, bonus = S.bonus, majors = S.majors;
+  const picks = best.node.picks, chosen = picks[slot];
+  const good = (c) => {
+    const ev = evaluate(picks.map((x, i) => (i === slot ? c : x)), tgt, bonus, majors);
+    return ev.sq <= best.ev.sq ? ev : null;
+  };
+  const out = [];
+  for (const n of NEW) {
+    const base = Object.assign({}, n, { kind: "new", slot, set: chosen.set, isNew: false });
+    const anyEv = good(Object.assign({}, base, { tuned: -3 }));
+    if (anyEv) { out.push({ arch: n.arch, ter: n.ter, tuned: [], tot: useful(anyEv.totals) }); continue; }
+    const ok = [];
+    let tot = 0;
+    for (let t = 0; t < 6; t++) {
+      const ev = good(Object.assign({}, base, { tuned: t }));
+      if (ev) { ok.push(t); tot = Math.max(tot, useful(ev.totals)); }
+    }
+    if (ok.length) out.push({ arch: n.arch, ter: n.ter, tuned: ok, tot });
+  }
+  // the planned piece first, then the ones that add most to your targeted stats, then the easiest to find
+  const rank = (a) => (a.arch === chosen.arch && a.ter === chosen.ter ? 0 : 1);
+  const easy = (a) => (a.tuned.length === 0 ? 0 : 7 - a.tuned.length);
+  out.sort((a, b) => rank(a) - rank(b) || b.tot - a.tot || easy(a) - easy(b));
+  return out;
 }
 
 function currentTotals() {
@@ -513,10 +660,21 @@ function modLabel(m) {
   const i = Number(m.slice(1));
   return m[0] === "M" ? `${STATS[i]} Mod (+10)` : `Minor ${STATS[i]} Mod (+5)`;
 }
-function dimQuery(slot, c, tuning) {
-  let q = `${DIM_SLOT[slot]} exactperk:${c.arch.toLowerCase()} tertiarystat:${STATS[c.ter].toLowerCase()}`;
-  if (tuning && tuning !== "none" && tuning !== "bal") q += ` tunedstat:${STATS[Number(tuning.split(",")[0])].toLowerCase()}`;
-  return q;
+// DIM search for every option that works in this slot: (option 1) or (option 2) ...
+function dimQuery(slot, alts, set) {
+  const one = (a) => {
+    let q = `exactperk:${a.arch.toLowerCase()} tertiarystat:${STATS[a.ter].toLowerCase()}`;
+    if (a.tuned.length === 1) q += ` tunedstat:${STATS[a.tuned[0]].toLowerCase()}`;
+    else if (a.tuned.length > 1) q += ` (${a.tuned.map((t) => "tunedstat:" + STATS[t].toLowerCase()).join(" or ")})`;
+    return q;
+  };
+  const setPart = set ? ` name:"${set.replace(/ Set$/, "").toLowerCase()}"` : "";
+  const opts = alts.slice(0, 8);
+  return `${DIM_SLOT[slot]}${setPart} ` + (opts.length === 1 ? one(opts[0]) : `(${opts.map((a) => "(" + one(a) + ")").join(" or ")})`);
+}
+function altText(a) {
+  const tuned = a.tuned.length === 0 ? "any tuned stat" : a.tuned.map((t) => STATS[t]).join(" or ") + " tuned";
+  return `<b>${a.arch}</b> · ${STATS[a.ter]} tertiary · ${tuned}`;
 }
 async function copy(text, btn) {
   try { await navigator.clipboard.writeText(text); }
@@ -528,42 +686,68 @@ function run() {
   const btn = el("go");
   btn.textContent = "Planning…"; btn.disabled = true;
   setTimeout(() => {
-    const { best, userExotic } = plan();
+    const { best, userExotic, REQ } = plan();
     btn.textContent = "Plan my build"; btn.disabled = false;
     el("results").style.display = "";
+    const planBox = el("plan");
+    planBox.innerHTML = "";
+    if (!best) {
+      el("verdict").innerHTML = `<span class="no"><b>✗ Those set bonuses can't fit together.</b></span> You have ${S.pieces.some((p) => p.has && (p.keep || p.exotic)) ? "a kept piece or Exotic taking a slot, and " : ""}only 5 armor slots. Lower a set to 2 pieces or remove one, then plan again.`;
+      el("notes").innerHTML = "";
+      bars("barsNow", currentTotals()); bars("barsPlan", currentTotals());
+      return;
+    }
     const { node, ev } = best;
     const hit = ev.miss === 0;
-    const newCount = node.repl;
+    const parts = [];
+    if (node.nInv) parts.push(`swap in <b>${node.nInv}</b> piece${node.nInv > 1 ? "s" : ""} you already own`);
+    if (node.nNew) parts.push(`farm <b>${node.nNew}</b> new piece${node.nNew > 1 ? "s" : ""}`);
     el("verdict").innerHTML = (hit
       ? `<span class="ok"><b>✓ Every target can be reached.</b></span> `
       : `<span class="no"><b>✗ Not every target fits.</b></span> This is the closest build: it misses by <b>${ev.miss}</b> points in total. Lower a target or two and plan again. `) +
-      (newCount === 0 ? "You don't need any new armor, only the right tuning and mods." : `You need <b>${newCount}</b> new piece${newCount > 1 ? "s" : ""}.`);
-    const planBox = el("plan");
-    planBox.innerHTML = "";
+      (parts.length ? `You need to ${parts.join(" and ")}.` : "You don't need any other armor, only the right tuning and mods.") +
+      (REQ.length ? " " + REQ.map((r) => `<span class="setname">${r.n}× ${esc(r.set)}</span> ✓`).join(" · ") : "");
     const modsLeft = ev.mods.slice();
     let exoticNoteNeeded = userExotic < 0;
+    const setLine = (set) => (set ? `<div class="line">Set: <span class="setname">${esc(set)}</span></div>` : "");
     node.picks.forEach((c, slot) => {
       const tun = ev.tun[slot];
       const mod = modsLeft.shift();
       const d = document.createElement("div");
-      const mineExo = !c.isNew && S.pieces[slot].exotic;
-      d.className = "pcard" + (c.isNew ? "" : " keep");
-      if (c.isNew) {
-        const q = dimQuery(slot, c, tun);
-        const tunedHint = tun && tun !== "none" && tun !== "bal" ? STATS[Number(tun.split(",")[0])] : "any";
+      if (c.kind === "new") {
+        const alts = best.alts[slot];
+        const q = dimQuery(slot, alts, c.set);
+        const shown = alts.slice(0, 6);
+        d.className = "pcard";
         d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span class="tag get">GO GET</span></div>
-          <div class="big">${c.arch} · ${STATS[c.ter]} tertiary</div>
-          <div class="line muted">Tier 5 ${SLOTS[slot].toLowerCase()}: ${c.base.map((v, i) => `${STATS[i]} ${v}`).join(", ")}</div>
-          <div class="line">Masterwork: <b>${c.mwLevel === 5 ? "Fully masterwork it (+5 to " + lowest3(c.base).map((i) => STATS[i]).join(", ") + ")" : "Not counted"}</b></div>
-          <div class="line">Tuned stat: <b>${tunedHint}</b></div>
-          <div class="line">Tuning mod: <b>${tuningLabel(tun, c.base)}</b></div>
+          <div class="big">${c.set ? `<span class="setname">${esc(c.set)}</span> ` : "Any "}${SLOTS[slot].toLowerCase()}${alts.length > 1 ? ", any of these:" : ":"}</div>
+          <ul class="alts">${shown.map((a, k) => `<li class="${k === 0 ? "first" : ""}">${altText(a)}</li>`).join("")}</ul>
+          ${alts.length > shown.length ? `<div class="line muted">…and ${alts.length - shown.length} more (all in the DIM search)</div>` : ""}
+          <div class="line muted">Tier 5, before masterwork: ${STATS.map((s, i) => `${s} ${c.base[i]}`).join(", ")} (first option)</div>
+          <div class="line">Masterwork: <b>${c.mwLevel === 5 ? "Fully masterwork it (+5 to its three 0 stats)" : "Not counted"}</b></div>
+          <div class="line">Tuning mod: <b>${tuningLabel(tun, c.base)}</b> <span class="muted">(for the first option)</span></div>
           <div class="line">Stat mod: <b>${modLabel(mod)}</b></div>
-          <code>${q}</code><button style="margin-top:6px" class="cp">Copy DIM search</button>`;
+          <code>${esc(q)}</code><button style="margin-top:6px" class="cp">Copy DIM search</button>`;
         d.querySelector(".cp").onclick = (e) => copy(q, e.target);
+      } else if (c.kind === "inv") {
+        const it = c.item;
+        d.className = "pcard inv";
+        d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span class="tag inv">YOU OWN THIS</span></div>
+          <div class="big">${esc(it.name)}</div>
+          <div class="line">Where: <b>${esc(it.loc)}</b></div>
+          ${setLine(it.set)}
+          <div class="line">${it.arch} · ${it.ter !== "" ? STATS[it.ter] + " tertiary" : "no tertiary"}${it.tuned >= 0 ? " · " + STATS[it.tuned] + " tuned" : ""} · Tier ${it.tier || "?"}</div>
+          <div class="line muted">${c.base.map((v, i) => `${STATS[i]} ${v}`).join(", ")} (before masterwork)</div>
+          <div class="line">Masterwork: <b>${mwAdvice(it.mw, c.mwLevel, c.base)}</b></div>
+          <div class="line">Tuning mod: <b>${it.tuned === -1 ? "No tuning socket" : tuningLabel(tun, c.base)}</b></div>
+          <div class="line">Stat mod: <b>${modLabel(mod)}</b></div>`;
       } else {
         const p = S.pieces[slot];
-        d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span>${mineExo ? '<span class="tag exo">EXOTIC</span> ' : ""}<span class="tag keep">KEEP</span></span></div>
-          <div class="big">Your ${p.arch || "piece"}${p.ter !== "" ? " · " + STATS[Number(p.ter)] + " tertiary" : ""}</div>
+        d.className = "pcard keep";
+        d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span>${p.exotic ? '<span class="tag exo">EXOTIC</span> ' : ""}<span class="tag keep">KEEP</span></span></div>
+          <div class="big">${p.name ? esc(p.name) : "Your " + (p.arch || "piece")}</div>
+          ${setLine(p.exotic ? "" : p.set)}
+          <div class="line">${p.arch || "?"}${p.ter !== "" ? " · " + STATS[Number(p.ter)] + " tertiary" : ""}</div>
           <div class="line muted">${c.base.map((v, i) => `${STATS[i]} ${v}`).join(", ")} (before masterwork)</div>
           <div class="line">Masterwork: <b>${mwAdvice(p.mw, c.mwLevel, c.base)}</b></div>
           <div class="line">Tuning mod: <b>${p.tuned === -1 ? "No tuning socket" : tuningLabel(tun, c.base)}</b></div>
@@ -575,7 +759,10 @@ function run() {
     bars("barsPlan", ev.totals);
     const notes = [];
     if (exoticNoteNeeded) notes.push("You haven't marked an Exotic. Any one of the GO GET pieces can be your Exotic instead: look for an Exotic with the same archetype and tertiary (Exotic focusing lets you pick the archetype).");
-    notes.push("New pieces are assumed to be Tier 5 (30 / 25 / 20 / 5 / 5 / 5). Lower tiers have lower stats, so a Tier 3 or 4 drop will come up short.");
+    notes.push("New pieces are assumed to be Tier 5: 30 / 25 / 20 and 0 in the other three, which Full Masterwork raises to 5 each. Lower tiers have lower stats, so a Tier 3 or 4 drop will come up short.");
+    if (node.nNew) notes.push("A GO GET slot lists every archetype + tertiary that does the job with your other pieces. Grab whichever drops first. The tuning and stat mod on the card are for the first option: once you have the piece, load your armor again and press Plan for its exact mods.");
+    if (S.useInv && S.inv) notes.push(`Your other armor was checked (loaded ${new Date(S.inv.when).toLocaleString()}). Load it again after you get new drops. Exotics in your vault are not swapped in: your Exotic stays your choice.`);
+    else if (S.inv) notes.push("Tick \"Also check the rest of my armor\" above the Plan button to let the planner use pieces from your inventory and vault instead of farming.");
     notes.push(S.planFullMW
       ? "This plan counts every piece as fully masterworked (+5 to each piece's three lowest stats). Pieces that aren't there yet say how many levels they still need. Untick the masterwork box to plan with what you have now."
       : "This plan uses each piece's current masterwork level, and new pieces are counted as not upgraded.");
@@ -589,12 +776,162 @@ function run() {
 el("go").onclick = run;
 el("reset").onclick = () => {
   if (!confirm("Clear all targets and armor?")) return;
-  S = { targets: [0, 0, 0, 0, 0, 0], bonus: [0, 0, 0, 0, 0, 0], majors: 5, pieces: SLOTS.map(blankPiece) };
-  save(); buildTargets(); buildPieces(); buildBonus(); el("results").style.display = "none";
+  const keepInv = S.inv, keepCls = S.cls; // loaded armor stays loaded
+  S = blankState(); S.inv = keepInv; S.cls = keepCls;
+  save(); buildAll(); el("results").style.display = "none";
 };
+
+/* ---------- loading armor from Bungie (only on the IGI website: it uses the site's Bungie login) ---------- */
+const BNET = "https://www.bungie.net";
+let DB = null;
+async function loadDB() {
+  if (DB) return DB;
+  try { DB = await (await fetch("armor_db.json", { cache: "no-cache" })).json(); } catch (e) { DB = null; }
+  if (DB) {
+    const names = [...new Set(Object.values(DB.sets))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    if (names.length) SETS = names;
+  }
+  return DB;
+}
+function bnetToken() {
+  try { const t = JSON.parse(sessionStorage.getItem("igiToken")); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; }
+}
+async function bnet(path, tok) {
+  const h = { "X-API-Key": window.igiApi.key };
+  if (tok) h.Authorization = "Bearer " + tok;
+  const j = await (await fetch(BNET + "/Platform" + path, { headers: h })).json();
+  if (j.ErrorCode !== 1) throw new Error(j.Message || "Bungie error");
+  return j.Response;
+}
+// read one plug or item definition the same way make_armor_db.py does (used for anything newer than armor_db.json)
+const SIDX = () => Object.fromEntries(DB.stats.map((h, i) => [h, i]));
+function plugCodeFromDef(d) {
+  const cat = (d.plug || {}).plugCategoryIdentifier, si = SIDX();
+  const st = (d.investmentStats || []).filter((s) => s.statTypeHash in si && s.value).map((s) => [si[s.statTypeHash], s.value]);
+  if (cat === "armor_archetypes") return ["A", d.displayProperties.name];
+  if (cat === "armor_stats" && st.length === 1) return ["S", st[0][0], st[0][1]];
+  if (cat === "v460.plugs.armor.masterworks") return ["M", Math.max(0, ...st.map((x) => x[1]))];
+  if (cat === "core.gear_systems.armor_tiering.plugs.tuning.mods") {
+    if (st.length === 6 && st.every((x) => x[1] === 1)) return ["B"];
+    if (st.length === 2) return ["T", st.find((x) => x[1] > 0)[0], st.find((x) => x[1] < 0)[0]];
+  }
+  if (cat === "enhancements.v2_general" && st.length === 1 && (st[0][1] === 5 || st[0][1] === 10)) return ["G", st[0][0], st[0][1]];
+  return 0;
+}
+const BUCKET = { 3448274439: 0, 3551918588: 1, 14239492: 2, 20886954: 3, 1585787867: 4 };
+async function defOf(table, h) {
+  try { return await bnet(`/Destiny2/Manifest/${table}/${h}/`); } catch (e) { return null; }
+}
+
+async function importArmor() {
+  const status = el("impStatus");
+  if (!window.igiApi) { status.textContent = "Loading armor only works on the IGI website (it uses the site's Bungie login)."; return; }
+  const t = bnetToken();
+  if (!t) {
+    // log in with Bungie (about an hour per login); the site brings you back here and the import carries on
+    sessionStorage.setItem("igiAfter", "import");
+    sessionStorage.setItem("igiBack", location.href.split("#")[0].split("?")[0]);
+    window.igiApi.login();
+    return;
+  }
+  status.textContent = "Loading your armor from Bungie…";
+  el("impBtn").disabled = true;
+  try {
+    if (!(await loadDB())) throw new Error("armor data missing");
+    const acc = t.accounts.find((a) => a.membershipId === t.primary) || t.accounts.find((a) => !a.crossSaveOverride || a.crossSaveOverride === a.membershipType) || t.accounts[0];
+    const P = await bnet(`/Destiny2/${acc.membershipType}/Profile/${acc.membershipId}/?components=102,200,201,205,300,305,310`, t.token);
+    const chars = Object.values(P.characters.data).map((c) => ({ id: c.characterId, cls: c.classType, last: c.dateLastPlayed }));
+    const raw = [];
+    const collect = (items, loc, eq) => (items || []).forEach((i) => { if (i.itemInstanceId) raw.push({ i, loc, eq }); });
+    collect(P.profileInventory.data && P.profileInventory.data.items, "Vault");
+    for (const c of chars) {
+      collect(((P.characterInventories.data || {})[c.id] || {}).items, CLASSES[c.cls] + " inventory");
+      collect(((P.characterEquipment.data || {})[c.id] || {}).items, CLASSES[c.cls] + " (equipped)", true);
+    }
+    const sockets = (P.itemComponents.sockets || {}).data || {}, reusable = (P.itemComponents.reusablePlugs || {}).data || {};
+    const inst = (P.itemComponents.instances || {}).data || {};
+    const code = async (h) => {
+      if (!h) return 0;
+      if (!(h in DB.plugs)) { const d = await defOf("DestinyInventoryItemDefinition", h); DB.plugs[h] = d ? plugCodeFromDef(d) : 0; }
+      return DB.plugs[h];
+    };
+    const items = [];
+    for (const { i, loc, eq } of raw) {
+      const socks = (sockets[i.itemInstanceId] || {}).sockets;
+      if (!socks) continue;
+      // only Armor 3.0 pieces have an archetype; everything else is skipped without looking it up
+      if (!(i.itemHash in DB.items) && !socks.some((s) => (DB.plugs[s.plugHash] || [])[0] === "A")) continue;
+      let def = DB.items[i.itemHash];
+      if (!def) {
+        const d = await defOf("DestinyInventoryItemDefinition", i.itemHash);
+        if (!d || d.itemType !== 2 || !(d.inventory.bucketTypeHash in BUCKET)) continue;
+        const seth = (d.equippingBlock || {}).equipableItemSetHash || 0;
+        if (seth && !(seth in DB.sets)) { const sd = await defOf("DestinyEquipableItemSetDefinition", seth); DB.sets[seth] = sd ? sd.displayProperties.name : ""; }
+        def = DB.items[i.itemHash] = [d.displayProperties.name, BUCKET[d.inventory.bucketTypeHash], d.classType, seth, d.inventory.tierType === 6 ? 1 : 0];
+      }
+      const base = [0, 0, 0, 0, 0, 0];
+      let arch = "", mw = 0, tuning = "none", mod = "none";
+      for (const s of socks) {
+        const c = await code(s.plugHash);
+        if (!c) continue;
+        if (c[0] === "A") arch = c[1];
+        else if (c[0] === "S") base[c[1]] += c[2];
+        else if (c[0] === "M") mw = c[1];
+        else if (c[0] === "T") tuning = `${c[1]},${c[2]}`;
+        else if (c[0] === "B") tuning = "bal";
+        else if (c[0] === "G") mod = (c[2] === 10 ? "M" : "m") + c[1];
+      }
+      const A = ARCH.find((a) => a[0] === arch);
+      if (!A) continue;
+      // tuned stat: the stat every "+X / -Y" tuning mod on this piece raises
+      const pluses = new Set();
+      for (const list of Object.values((reusable[i.itemInstanceId] || {}).plugs || {})) {
+        for (const pl of list) { const c = await code(pl.plugItemHash); if (c && c[0] === "T") pluses.add(c[1]); }
+      }
+      let tuned = pluses.size === 1 ? [...pluses][0] : -1;
+      if (tuned === -1 && tuning !== "none" && tuning !== "bal") tuned = Number(tuning.split(",")[0]);
+      let ter = "", tv = 0;
+      base.forEach((v, k) => { if (k !== A[1] && k !== A[2] && v > tv) { tv = v; ter = k; } });
+      items.push({ iid: i.itemInstanceId, name: def[0], slot: def[1], cls: def[2], set: def[3] ? DB.sets[def[3]] || "" : "", exo: def[4], arch, ter, base, mw,
+        tuned, tuning, mod, tier: (inst[i.itemInstanceId] || {}).gearTier || 0, loc, eq: !!eq });
+    }
+    S.inv = { when: Date.now(), chars, items };
+    if (!chars.some((c) => c.cls === S.cls)) S.cls = chars.slice().sort((a, b) => (b.last > a.last ? 1 : -1))[0].cls;
+    save();
+    buildAll();
+  } catch (e) {
+    status.textContent = "Couldn't load your armor: " + e.message + ". Try again in a minute (Bungie may be busy or in maintenance).";
+  }
+  el("impBtn").disabled = false;
+}
+function buildImport() {
+  const cls = el("impClass"), wear = el("impWear"), status = el("impStatus");
+  el("useInv").checked = !!S.useInv;
+  el("useInv").disabled = !S.inv;
+  el("useInvRow").style.opacity = S.inv ? 1 : 0.55;
+  el("useInv").onchange = (e) => { S.useInv = e.target.checked; save(); };
+  if (!S.inv) return;
+  el("impBtn").textContent = "Load my armor again";
+  const mine = S.inv.items.filter((it) => it.cls === S.cls || it.cls === 3);
+  status.textContent = `${mine.length} ${CLASSES[S.cls] || ""} armor pieces loaded (${new Date(S.inv.when).toLocaleString()}).`;
+  cls.style.display = wear.style.display = "";
+  cls.innerHTML = [...new Set(S.inv.chars.map((c) => c.cls))].map((c) => `<option value="${c}" ${c === S.cls ? "selected" : ""}>${CLASSES[c]}</option>`).join("");
+  cls.onchange = () => { S.cls = Number(cls.value); save(); buildAll(); };
+  wear.onclick = () => {
+    const worn = S.inv.items.filter((it) => it.eq && (it.cls === S.cls || it.cls === 3) && it.loc.startsWith(CLASSES[S.cls]));
+    worn.forEach((it) => fillFromItem(it.slot, it));
+    status.textContent = worn.length ? `Filled in ${worn.length} piece${worn.length > 1 ? "s" : ""} your ${CLASSES[S.cls]} is wearing. Check them below.` : "Nothing found: your character may be wearing older armor.";
+    save(); buildPieces();
+  };
+}
+function buildAll() { buildTargets(); buildSetReq(); buildPieces(); buildBonus(); buildImport(); }
+el("impBtn").onclick = importArmor;
 // icon styles: one mask per stat, filled with the stat colour
 { const st = document.createElement("style"); st.textContent = ICONS.map((u, i) => `.si-${i}{-webkit-mask-image:url(${u});mask-image:url(${u});background:${COLORS[i]}}`).join(""); document.head.appendChild(st); }
-buildTargets(); buildPieces(); buildBonus();
+buildAll();
+// the full set list comes with the armor data; after a Bungie login for an import, carry on with it
+loadDB().then(() => { buildSetReq(); buildPieces(); });
+if (sessionStorage.getItem("igiAfter") === "import" && bnetToken()) { sessionStorage.removeItem("igiAfter"); importArmor(); }
 // guide: open on a first visit, then remember whether it was closed
 el("guide").open = localStorage.getItem("d2ArmorPlannerGuide") !== "closed";
 el("guide").addEventListener("toggle", () => localStorage.setItem("d2ArmorPlannerGuide", el("guide").open ? "open" : "closed"));

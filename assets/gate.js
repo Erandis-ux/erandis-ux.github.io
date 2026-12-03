@@ -28,8 +28,12 @@ html.igi-gated body > *:not(#igi-gate) { display: none !important; }
       return a && a.clan === CFG.clanId && a.exp > Date.now() ? a : null;
     } catch (e) { return null; }
   }
-  window.igiLogout = function () { localStorage.removeItem(STORE); location.href = root + "index.html"; };
-  if (saved()) return; // member, verified within the last week
+  window.igiLogout = function () { localStorage.removeItem(STORE); sessionStorage.removeItem("igiToken"); location.href = root + "index.html"; };
+  // used by the Armor Planner to read the member's armor (the token is kept for this browser tab only, about an hour)
+  window.igiApi = { key: CFG.apiKey, login: () => login() };
+  const q = new URLSearchParams(location.search);
+  const returning = q.has("code") || q.has("error");
+  if (saved() && !returning) return; // member, verified within the last week
 
   document.documentElement.classList.add("igi-gated");
 
@@ -75,6 +79,8 @@ html.igi-gated body > *:not(#igi-gate) { display: none !important; }
       const g = await bungie(`/GroupV2/User/${a.membershipType}/${a.membershipId}/0/1/`);
       if ((g.results || []).some((r) => String(r.group.groupId) === CFG.clanId)) {
         localStorage.setItem(STORE, JSON.stringify({ clan: CFG.clanId, name: me.bungieNetUser && me.bungieNetUser.uniqueName, exp: Date.now() + CFG.days * 864e5 }));
+        sessionStorage.setItem("igiToken", JSON.stringify({ token: t.access_token, exp: Date.now() + ((t.expires_in || 3600) - 60) * 1000,
+          accounts, primary: me.primaryMembershipId }));
         const back = sessionStorage.getItem("igiBack");
         sessionStorage.removeItem("igiBack");
         if (back && back !== location.href.split("?")[0]) {
@@ -87,17 +93,24 @@ html.igi-gated body > *:not(#igi-gate) { display: none !important; }
       }
     }
     sessionStorage.removeItem("igiBack");
+    localStorage.removeItem(STORE);
     show("Not in IGI", "You are not in IGI, please try again once you are in the clan.", "Try again",
       "Make sure you log in with the Bungie account that's in the clan.");
   }
 
-  const q = new URLSearchParams(location.search);
-  if (q.has("code") || q.has("error")) {
+  if (returning) {
     const code = q.get("code"), state = q.get("state");
     history.replaceState(null, "", location.pathname + location.hash);
     if (code && state && state === sessionStorage.getItem("igiState")) {
       sessionStorage.removeItem("igiState");
       verify(code).catch(() => show("Something went wrong", "Couldn't reach Bungie to check your clan. Bungie might be down for maintenance.", "Try again"));
+      return;
+    }
+    if (saved()) { // already a member who cancelled a Bungie login: just carry on
+      document.documentElement.classList.remove("igi-gated");
+      const back = sessionStorage.getItem("igiBack");
+      sessionStorage.removeItem("igiBack");
+      if (back && back !== location.href.split("?")[0]) location.replace(back);
       return;
     }
   }
