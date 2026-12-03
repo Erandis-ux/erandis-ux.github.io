@@ -763,12 +763,25 @@ async function loadDB() {
 function bnetToken() {
   try { const t = JSON.parse(sessionStorage.getItem("igiToken")); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; }
 }
+// Bungie calls: up to 3 tries, because Bungie sometimes answers with a short "503 unavailable" (the browser reports that as "Failed to fetch")
 async function bnet(path, tok) {
   const h = { "X-API-Key": window.igiApi.key };
   if (tok) h.Authorization = "Bearer " + tok;
-  const j = await (await fetch(BNET + "/Platform" + path, { headers: h })).json();
-  if (j.ErrorCode !== 1) throw new Error(j.Message || "Bungie error");
-  return j.Response;
+  let last;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 1500 * attempt));
+    let r;
+    try { r = await fetch(BNET + "/Platform" + path, { headers: h }); } catch (e) { last = new Error("Bungie didn't answer"); continue; }
+    let j = null;
+    try { j = await r.json(); } catch (e) { /* an HTML error page, not JSON */ }
+    if (tok && (r.status === 401 || (j && /Auth|Token/i.test(j.ErrorStatus || "")))) { const e = new Error("login expired"); e.auth = true; throw e; }
+    if (!j) { last = new Error(`Bungie error ${r.status}`); if (tok && r.status === 500) { last.auth = true; break; } continue; }
+    if (j.ErrorCode === 1) return j.Response;
+    if (j.ErrorStatus === "SystemDisabled") throw new Error("Bungie's API is down for maintenance");
+    if (j.ThrottleSeconds || r.status >= 500) { last = new Error(j.Message || "Bungie is busy"); continue; }
+    throw new Error(j.Message || "Bungie error");
+  }
+  throw last;
 }
 // read one plug or item definition the same way make_armor_db.py does (used for anything newer than armor_db.json)
 const SIDX = () => Object.fromEntries(DB.stats.map((h, i) => [h, i]));
@@ -867,7 +880,13 @@ async function importArmor() {
     save();
     buildAll();
   } catch (e) {
-    status.textContent = "Couldn't load your armor: " + e.message + ". Try again in a minute (Bungie may be busy or in maintenance).";
+    if (e.auth) {
+      // the Bungie login has run out: forget it, so the next press logs in again
+      sessionStorage.removeItem("igiToken");
+      status.textContent = "Your Bungie login ran out. Press Scan my armor again to log in.";
+    } else {
+      status.textContent = "Couldn't scan your armor: " + e.message + ". Bungie sometimes has short outages, so try again in a minute.";
+    }
   }
   el("impBtn").disabled = false;
 }
