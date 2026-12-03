@@ -236,6 +236,7 @@
       <div><h3>After the plan</h3><div class="bars" id="barsPlan"></div></div>
     </div>
     <div class="note" id="notes"></div>
+    <div class="row" style="margin-top:12px"><button id="dbg" class="small">Copy plan details</button><span class="sub">If a plan looks wrong, press this and paste it to the planner's maintainer. It copies your targets, settings and scanned armor for this class (no login details).</span></div>
   </section>
 </main>
 
@@ -840,6 +841,13 @@ function run() {
 }
 
 el("go").onclick = run;
+// everything needed to rerun this exact plan elsewhere (no tokens or account ids)
+el("dbg").onclick = (e) => {
+  const strip = (it) => ({ n: it.name, s: it.slot, set: it.set, x: it.exo, a: it.arch, t: it.ter, b: it.base, mw: it.mw, tu: it.tuned, tg: it.tuning, m: it.mod, p: it.perks, tier: it.tier, eq: it.eq, id: it.iid === S.exo ? "EXO" : undefined });
+  const info = { v: 2, page: document.lastModified, targets: S.targets, setReq: S.setReq, bonus: S.bonus, majors: S.majors, planFullMW: S.planFullMW, cls: S.cls,
+    scanned: S.inv ? new Date(S.inv.when).toISOString() : null, items: invFor(-1).map(strip) };
+  copy("IGI-PLANNER " + JSON.stringify(info), e.target);
+};
 el("reset").onclick = () => {
   if (!confirm("Clear your targets and set bonus?")) return;
   const keepInv = S.inv, keepCls = S.cls, keepExo = S.exo; // scanned armor stays
