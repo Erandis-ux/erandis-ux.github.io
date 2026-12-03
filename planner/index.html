@@ -770,7 +770,7 @@ function run() {
     const short = STATS.map((s, i) => [s, S.targets[i] - ev.totals[i]]).filter((x) => x[1] > 0);
     el("verdict").innerHTML = (hit
       ? `<span class="ok"><b>✓ Every target can be reached.</b></span> `
-      : `<span class="no"><b>✗ Not every target fits.</b></span> This is the closest build, short by ${short.map((x) => `<b>${x[1]} ${x[0]}</b>`).join(", ")}. Lower that target a little, or add a fragment bonus in step 3, and plan again. `) +
+      : `<span class="no"><b>✗ Not every target fits.</b></span> This is the closest build, short by ${short.map((x) => `<b>${x[1]} ${x[0]}</b>`).join(", ")}. Lower that target a little, or add a fragment bonus in step 3, and plan again. ${S.planFullMW ? "" : "<b>Tip:</b> the masterwork box in step 3 is unticked, so pieces count at their current masterwork level; ticking it usually closes small gaps. "}`) +
       (parts.length ? `You need to ${parts.join(" and ")}.` : "You don't need any other armor, only the right tuning and mods.") +
       (REQ.length ? " " + REQ.map((r) => `<span class="setname">${r.n}× ${esc(r.set)}</span> ✓`).join(" · ") : "");
     const modsLeft = ev.mods.slice();
