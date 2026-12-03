@@ -83,6 +83,45 @@
   .alts li { margin: 3px 0; font-size: 14px; }
   .alts li.first { color: #fff; }
   .setname { color: #d9a3ec; font-weight: 700; }
+  .plan { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .tip { background: #1b1f2c; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .tip.own { border: 2px solid var(--good); box-shadow: 0 0 14px #5cc98a33; }
+  .tip.get { border: 2px solid #7896eb88; }
+  .tiphead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: linear-gradient(90deg, #4f2d6b, #3a2452); }
+  .tip.exotic .tiphead { background: linear-gradient(90deg, #6b5a17, #4a3d10); }
+  .tiphead .cls { width: 30px; height: 30px; filter: brightness(0) invert(1); opacity: .9; }
+  .tiphead .cls[src=""] { display: none; }
+  .tipname { flex: 1; min-width: 0; }
+  .tipname b { display: block; font-size: 17px; letter-spacing: .3px; text-transform: uppercase; color: #fff; }
+  .tip.exotic .tipname b { color: #f5dc56; }
+  .tipname small { color: #e0d6ee; opacity: .8; font-size: 12.5px; }
+  .tipbody { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .tiplabel { font-size: 12.5px; color: var(--sub); text-transform: uppercase; letter-spacing: 1px; }
+  .arch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--sub); }
+  .arch b { color: #fff; font-size: 14.5px; letter-spacing: .5px; }
+  .arch.first b { color: #fff; }
+  .mico { width: 26px; height: 26px; border-radius: 4px; background: #0f1320; }
+  .arch .mico { width: 30px; height: 30px; }
+  .tipstats { border-top: 1px solid #ffffff1a; border-bottom: 1px solid #ffffff1a; padding: 8px 0; display: grid; gap: 4px; }
+  .srow { display: grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items: center; font-size: 14px; color: #ffffff80; }
+  .srow.want { color: #fff; font-weight: 600; }
+  .srow .sl { text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+  .srow .sb { height: 12px; background: #ffffff14; }
+  .srow .sb i { display: block; height: 100%; background: #e9ebf2; }
+  .srow .sv { text-align: right; color: #fff; }
+  .srow .sv.neg { color: var(--bad); }
+  .srow.tot { color: #ffffffb0; }
+  .tunedico { width: 11px; height: 13px; color: #fff; }
+  .tipset { font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #d9a3ec; font-size: 13.5px; }
+  .tipset.exo { color: #f5dc56; text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .tipmods { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mchip, .mwchip { display: inline-flex; align-items: center; gap: 6px; background: #0f1320; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px 3px 3px; font-size: 13px; }
+  .mchip.muted { padding-left: 8px; color: var(--sub); }
+  .mwchip { padding: 3px 8px; color: var(--gold); font-weight: 700; }
+  .tipnote { font-size: 13px; color: var(--sub); margin-top: auto; }
+  .tipnote b { color: var(--text); }
+  button.small { font-size: 12.5px; padding: 4px 10px; align-self: flex-start; }
+  .small { font-size: 12.5px; }
   .guide summary { cursor: pointer; font-size: 16px; }
   .guide ol, .guide ul { margin: 10px 0; padding-left: 22px; }
   .guide li { margin: 5px 0; }
@@ -127,8 +166,8 @@
   <details class="panel guide" id="guide">
     <summary><b>How to use this planner</b> <span class="sub">(tap to open or close)</span></summary>
     <ol>
-      <li><b>Set your targets.</b> In step 1, enter the <b>minimum</b> you want in each stat. Leave a stat at 0 if you don't care about it. If you're building towards a set, such as 4 pieces of Thunderhead, pick it under <b>Armor set bonus</b>.</li>
-      <li><b>Scan your armor.</b> In step 2, press <b>Scan my armor</b> and log in with Bungie. It reads every Armor 3.0 piece you own: equipped, inventory and vault. Pick your class, and the Exotic you want to build around.</li>
+      <li><b>Set your targets.</b> In step 1, enter the <b>minimum</b> you want in each stat you care about. Leave the others at 0, which means &quot;don't care&quot;. If you're building towards a set, such as 4 pieces of Thunderhead, pick it under <b>Armor set bonus</b>.</li>
+      <li><b>Scan your armor.</b> In step 2, press <b>Scan my armor</b> and log in with Bungie. It reads every piece of armor you own (equipped, inventory and vault). Pick your class, and the exact Exotic you want to build around.</li>
       <li><b>Press Plan my build.</b></li>
     </ol>
     <p><b>Reading the plan:</b></p>
@@ -146,7 +185,7 @@
   <!-- STEP 1 -->
   <section class="panel">
     <h2><span class="step">1</span>What stats do you want?</h2>
-    <div class="sub">Set the minimum you want in each stat. Leave a stat at 0 if you don't care about it. 100 is the old maximum; 101 to 200 gives extra bonus effects.</div>
+    <div class="sub">Set the minimum you want in each stat you care about. <b>0 means &quot;don't care&quot;</b>: that stat can end up anywhere, high or low. 100 is the old maximum; 101 to 200 gives extra bonus effects.</div>
     <div class="targets" id="targets"></div>
     <h3 style="margin-top:18px">Armor set bonus (optional)</h3>
     <div class="sub">Building towards a set, like Thunderhead? Pick it and how many pieces you need. The plan then only uses pieces from that set for those slots. Exotics never count towards a set.</div>
@@ -156,18 +195,22 @@
   <!-- STEP 2 -->
   <section class="panel">
     <h2><span class="step">2</span>Scan your armor</h2>
-    <div class="sub">Reads every Armor 3.0 piece you own (equipped, inventory and vault) with its real stats, tuned stat and masterwork. Scan again after new drops.</div>
+    <div class="sub">Reads every piece of armor you own (equipped, inventory and vault) with its real stats, tuned stat and masterwork. Scan again after new drops.</div>
     <div class="imp">
       <button class="primary" id="impBtn">Scan my armor</button>
       <span class="sub" id="impStatus">Needs a quick Bungie login.</span>
     </div>
     <div class="row" id="pickRow" style="margin-top:12px;gap:18px;display:none">
       <label class="sub">Class <select id="impClass"></select></label>
-      <label class="sub">Exotic to build around <select id="exoPick"></select></label>
+      <label class="sub" style="flex:1;min-width:260px">Exotic to build around (pick the exact copy) <select id="exoPick" style="width:100%"></select></label>
     </div>
-    <details style="margin-top:16px">
-      <summary class="sub" style="cursor:pointer;font-size:14px"><b>Extras:</b> fragment bonuses, stat mods, masterwork</summary>
-      <h3 style="margin-top:12px">Other stat bonuses</h3>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="panel">
+    <h2><span class="step">3</span>Extras</h2>
+    <div class="sub">Fragment and subclass bonuses, how many stat mods to use, and masterwork. The defaults are fine for most builds.</div>
+      <h3 style="margin-top:4px">Other stat bonuses</h3>
       <div class="sub">Fragments, subclass bonuses, anything else that adds or removes stats. Use minus numbers for penalties.</div>
       <div class="bonus" id="bonus"></div>
       <div class="row" style="margin-top:14px">
@@ -178,14 +221,13 @@
       <div class="row" style="margin-top:12px">
         <label><input type="checkbox" id="planMW"> Plan as if I fully masterwork every piece (+5 to each piece's three lowest stats). Untick to plan with each piece's current level, and new pieces not upgraded.</label>
       </div>
-    </details>
   </section>
 
   <div class="row"><button class="primary" id="go">Plan my build</button><button id="reset">Clear targets</button></div>
 
   <!-- RESULTS -->
   <section class="panel" id="results" style="display:none">
-    <h2><span class="step">3</span>Your plan</h2>
+    <h2><span class="step">4</span>Your plan</h2>
     <div class="summary" id="verdict"></div>
     <div class="plan" id="plan"></div>
     <div id="where"></div>
@@ -272,7 +314,7 @@ const WHERE = {
 };
 // one line saying where to farm a slot of a set
 function whereText(set, slot) {
-  if (!set) return "Any set: every Armor 3.0 drop with the right archetype works, so farm wherever is quickest for you.";
+  if (!set) return "Any set: any drop with the right archetype works, so farm wherever is quickest for you.";
   const w = WHERE[set];
   if (!w) return `Wherever ${esc(set)} drops.`;
   const [place, kind, enc] = w;
@@ -490,7 +532,7 @@ function plan() {
   const REQ = setNeeds();
   const labels = ["", ...REQ.map((r) => r.set)]; // a new piece can be "any set" or one of the wanted sets
   // the chosen Exotic: every copy you own is a candidate for its slot (the best roll wins), and that slot is never farmed
-  const exoItems = S.exo ? invFor(-1).filter((it) => it.exo && it.name === S.exo) : [];
+  const exoItems = S.exo ? invFor(-1).filter((it) => it.exo && it.iid === S.exo) : [];
   const exoSlot = exoItems.length ? exoItems[0].slot : -1;
   const userExotic = exoSlot;
   const cands = SLOTS.map((_, i) => {
@@ -498,7 +540,7 @@ function plan() {
     const seen = new Set();
     for (const it of invFor(i)) {
       if (it.exo !== (i === exoSlot ? 1 : 0)) continue; // Exotic slot: only your chosen Exotic; other slots: Legendary only
-      if (it.exo && it.name !== S.exo) continue;
+      if (it.exo && it.iid !== S.exo) continue;
       const lvl = S.planFullMW ? 5 : it.mw;
       const key = [it.name, it.arch, it.ter, it.base.join(), lvl, it.tuned, it.set].join("|");
       if (seen.has(key)) continue; // identical rolls: one is enough
@@ -649,6 +691,35 @@ async function copy(text, btn) {
   const old = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => (btn.textContent = old), 1200);
 }
 
+/* ---------- plan cards in the style of the in-game item tooltip ---------- */
+const TUNED_SVG = `<svg class="tunedico" viewBox="0 0 12 14" aria-label="tuned stat"><path d="M2 5 6 1l4 4M2 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const bIcon = (key) => (DB && DB.icons && DB.icons[key] ? `<img class="mico" src="${BNET}${DB.icons[key]}" alt="">` : "");
+const classIcon = () => (S.cls >= 0 ? `../assets/icons/${CLASSES[S.cls]}.png` : "");
+function nameWithSet(name, set) {
+  const key = (set || "").replace(/ Set$/, "");
+  const k = key ? name.toLowerCase().indexOf(key.toLowerCase()) : -1;
+  if (k < 0) return esc(name);
+  return esc(name.slice(0, k)) + `<span class="setname">${esc(name.slice(k, k + key.length))}</span>` + esc(name.slice(k + key.length));
+}
+function archRow(arch, ter, tuned, first) {
+  const list = Array.isArray(tuned) ? tuned : tuned >= 0 ? [tuned] : [];
+  const tunedTxt = Array.isArray(tuned) && !tuned.length ? "any tuned stat" : list.length ? list.map((t) => STATS[t]).join(" or ") + " tuned" : "no tuning socket";
+  return `<div class="arch${first ? " first" : ""}">${bIcon("A:" + arch)}<b>${esc(arch).toUpperCase()}</b>
+    <span>${ter !== "" && ter !== undefined ? STATS[ter] + " tertiary · " : ""}${tunedTxt}</span></div>`;
+}
+function modChip(tun, base, noSocket) {
+  if (noSocket) return `<span class="mchip muted">No tuning socket</span>`;
+  if (!tun || tun === "none") return `<span class="mchip muted">No tuning mod needed</span>`;
+  if (tun === "bal") return `<span class="mchip">${bIcon("B")}Balanced Tuning</span>`;
+  const [p, m] = tun.split(",").map(Number);
+  return `<span class="mchip">${bIcon("T:" + tun)}+${STATS[p]} / -${STATS[m]}</span>`;
+}
+function statModChip(mod) {
+  if (!mod) return `<span class="mchip muted">Free mod slot</span>`;
+  const i = Number(mod.slice(1));
+  return `<span class="mchip">${bIcon("G:" + mod)}${STATS[i]} +${mod[0] === "M" ? 10 : 5}</span>`;
+}
+
 function run() {
   const btn = el("go");
   btn.textContent = "Planning…"; btn.disabled = true;
@@ -667,49 +738,51 @@ function run() {
     const { node, ev } = best;
     const hit = ev.miss === 0;
     const parts = [];
-    if (node.nInv) parts.push(`swap in <b>${node.nInv}</b> piece${node.nInv > 1 ? "s" : ""} you already own`);
+    if (node.nInv) parts.push(`use <b>${node.nInv}</b> piece${node.nInv > 1 ? "s" : ""} you already own`);
     if (node.nNew) parts.push(`farm <b>${node.nNew}</b> new piece${node.nNew > 1 ? "s" : ""}`);
+    const short = STATS.map((s, i) => [s, S.targets[i] - ev.totals[i]]).filter((x) => x[1] > 0);
     el("verdict").innerHTML = (hit
       ? `<span class="ok"><b>✓ Every target can be reached.</b></span> `
-      : `<span class="no"><b>✗ Not every target fits.</b></span> This is the closest build: it misses by <b>${ev.miss}</b> points in total. Lower a target or two and plan again. `) +
+      : `<span class="no"><b>✗ Not every target fits.</b></span> This is the closest build, short by ${short.map((x) => `<b>${x[1]} ${x[0]}</b>`).join(", ")}. Lower that target a little, or add a fragment bonus in step 3, and plan again. `) +
       (parts.length ? `You need to ${parts.join(" and ")}.` : "You don't need any other armor, only the right tuning and mods.") +
       (REQ.length ? " " + REQ.map((r) => `<span class="setname">${r.n}× ${esc(r.set)}</span> ✓`).join(" · ") : "");
     const modsLeft = ev.mods.slice();
     let exoticNoteNeeded = userExotic < 0;
-    const setLine = (set) => (set ? `<div class="line">Set: <span class="setname">${esc(set)}</span></div>` : "");
     node.picks.forEach((c, slot) => {
       const tun = ev.tun[slot];
       const mod = modsLeft.shift();
       const d = document.createElement("div");
-      if (c.kind === "new") {
-        const alts = best.alts[slot];
-        const q = dimQuery(slot, alts, c.set);
-        const shown = alts.slice(0, 6);
-        d.className = "pcard";
-        d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span class="tag get">GO GET</span></div>
-          <div class="big">${c.set ? `<span class="setname">${esc(c.set)}</span> ` : "Any "}${SLOTS[slot].toLowerCase()}${alts.length > 1 ? ", any of these:" : ":"}</div>
-          <ul class="alts">${shown.map((a, k) => `<li class="${k === 0 ? "first" : ""}">${altText(a)}</li>`).join("")}</ul>
-          ${alts.length > shown.length ? `<div class="line muted">…and ${alts.length - shown.length} more (all in the DIM search)</div>` : ""}
-          <div class="line">Where: ${whereText(c.set, slot)}</div>
-          <div class="line muted">Tier 5, before masterwork: ${STATS.map((s, i) => `${s} ${c.base[i]}`).join(", ")} (first option)</div>
-          <div class="line">Masterwork: <b>${c.mwLevel === 5 ? "Fully masterwork it (+5 to its three 0 stats)" : "Not counted"}</b></div>
-          <div class="line">Tuning mod: <b>${tuningLabel(tun, c.base)}</b> <span class="muted">(for the first option)</span></div>
-          <div class="line">Stat mod: <b>${modLabel(mod)}</b></div>
-          <code>${esc(q)}</code><button style="margin-top:6px" class="cp">Copy DIM search</button>`;
-        d.querySelector(".cp").onclick = (e) => copy(q, e.target);
-      } else if (c.kind === "inv") {
-        const it = c.item;
-        d.className = "pcard inv";
-        d.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${SLOTS[slot]}</h3><span>${it.exo ? '<span class="tag exo">EXOTIC</span> ' : ""}<span class="tag ${it.eq ? "keep" : "inv"}">${it.eq ? "WEARING IT" : "YOU OWN THIS"}</span></span></div>
-          <div class="big">${esc(it.name)}</div>
-          <div class="line">Where: <b>${esc(it.loc)}</b></div>
-          ${setLine(it.set)}
-          <div class="line">${it.arch} · ${it.ter !== "" ? STATS[it.ter] + " tertiary" : "no tertiary"}${it.tuned >= 0 ? " · " + STATS[it.tuned] + " tuned" : ""} · Tier ${it.tier || "?"}</div>
-          <div class="line muted">${c.base.map((v, i) => `${STATS[i]} ${v}`).join(", ")} (before masterwork)</div>
-          <div class="line">Masterwork: <b>${mwAdvice(it.mw, c.mwLevel, c.base)}</b></div>
-          <div class="line">Tuning mod: <b>${it.tuned === -1 ? "No tuning socket" : tuningLabel(tun, c.base)}</b></div>
-          <div class="line">Stat mod: <b>${modLabel(mod)}</b></div>`;
-      }
+      const it = c.item;
+      const exo = !!(it && it.exo);
+      const own = c.kind !== "new";
+      const name = own ? it.name : `${c.set || "Any"} ${SLOTS[slot]}`;
+      // the piece as it will be in the build: base + masterwork + tuning (stat mods listed separately, like the game)
+      const shown = add(add(c.base, mwVec(c.base, c.mwLevel)), tuningVec(c.base, tun));
+      const tunedStat = own ? it.tuned : (tun && tun.includes(",") ? Number(tun.split(",")[0]) : -1);
+      const alts = own ? [] : best.alts[slot];
+      const where = own ? it.loc : null;
+      d.className = "tip" + (own ? " own" : " get") + (exo ? " exotic" : "");
+      d.innerHTML = `
+        <div class="tiphead"><img class="cls" src="${classIcon()}" alt="">
+          <div class="tipname"><b>${nameWithSet(name, own ? it.set : c.set)}</b><small>${SLOTS[slot]}${own ? " · Tier " + (it.tier || "?") : " · Tier 5"}${exo ? " · Exotic" : " · Legendary"}</small></div>
+          <span class="tag ${own ? "keep" : "get"}">${own ? (it.eq ? "WEARING IT" : "YOU OWN THIS") : "GO GET"}</span></div>
+        <div class="tipbody">
+          ${own ? archRow(c.arch, c.ter, it.tuned) : `<div class="tiplabel">${alts.length > 1 ? "Any of these rolls works:" : "Roll to look for:"}</div>` + alts.slice(0, 6).map((a, k) => archRow(a.arch, a.ter, a.tuned, k === 0)).join("") +
+            (alts.length > 6 ? `<div class="muted small">…and ${alts.length - 6} more (all in the DIM search)</div>` : "")}
+          <div class="tipstats">${STATS.map((s, i) => `<div class="srow${S.targets[i] > 0 ? " want" : ""}"><span class="sl">${i === tunedStat ? TUNED_SVG : ""}${s}</span>
+            <span class="sb"><i style="width:${Math.min(100, Math.max(0, shown[i]) / 45 * 100)}%"></i></span><span class="sv${shown[i] < 0 ? " neg" : ""}">${shown[i] >= 0 ? "+" : ""}${shown[i]}</span></div>`).join("")}
+            <div class="srow tot"><span class="sl">Total</span><span></span><span class="sv">${shown.reduce((a, b) => a + b, 0)}</span></div></div>
+          ${(own ? it.set : c.set) ? `<div class="tipset">${esc(own ? it.set : c.set)}</div>` : ""}
+          ${exo && it.perks && it.perks.length ? `<div class="tipset exo">${it.perks.map(esc).join(" + ")}</div>` : ""}
+          <div class="tipmods">
+            ${modChip(tun, c.base, own && it.tuned === -1)}
+            ${statModChip(mod)}
+            <span class="mwchip" title="Masterwork">${c.mwLevel >= 5 ? "MW 5" : "MW " + c.mwLevel}</span>
+          </div>
+          <div class="tipnote">${own ? `Where: <b>${esc(where)}</b>. Masterwork: ${mwAdvice(it.mw, c.mwLevel, c.base)}.` : `Where: ${whereText(c.set, slot)} Masterwork it fully when you get it.`}</div>
+          ${own ? "" : `<button class="cp small">Copy DIM search</button>`}
+        </div>`;
+      if (!own) { const q = dimQuery(slot, alts, c.set); d.querySelector(".cp").onclick = (e) => copy(q, e.target); }
       planBox.appendChild(d);
     });
     // farming overview: one line per activity, with which encounter to run for which slot
@@ -857,6 +930,7 @@ async function importArmor() {
       if (!socks.some((s) => code(s.plugHash)[0] === "S")) await learn(socks);
       const base = [0, 0, 0, 0, 0, 0];
       let arch = "", mw = 0, tuning = "none", mod = "none";
+      const perks = [];
       for (const s of socks) {
         const c = code(s.plugHash);
         if (!c) continue;
@@ -866,6 +940,7 @@ async function importArmor() {
         else if (c[0] === "T") tuning = `${c[1]},${c[2]}`;
         else if (c[0] === "B") tuning = "bal";
         else if (c[0] === "G") mod = (c[2] === 10 ? "M" : "m") + c[1];
+        else if (c[0] === "P") perks.push(c[1]);
       }
       const A = ARCH.find((a) => a[0] === arch);
       if (!A) continue;
@@ -879,7 +954,7 @@ async function importArmor() {
       let ter = "", tv = 0;
       base.forEach((v, k) => { if (k !== A[1] && k !== A[2] && v > tv) { tv = v; ter = k; } });
       items.push({ iid: i.itemInstanceId, name: def[0], slot: def[1], cls: def[2], set: def[3] ? DB.sets[def[3]] || "" : "", exo: def[4], arch, ter, base, mw,
-        tuned, tuning, mod, tier: (inst[i.itemInstanceId] || {}).gearTier || 0, loc, eq: !!eq });
+        tuned, tuning, mod, perks, tier: (inst[i.itemInstanceId] || {}).gearTier || 0, loc, eq: !!eq });
     }
     S.inv = { when: Date.now(), chars, items };
     if (!chars.some((c) => c.cls === S.cls)) S.cls = chars.slice().sort((a, b) => (b.last > a.last ? 1 : -1))[0].cls;
@@ -903,14 +978,16 @@ function buildImport() {
   el("pickRow").style.display = "";
   const mine = invFor(-1);
   const where = { vault: mine.filter((i) => i.loc === "Vault").length, eq: mine.filter((i) => i.eq).length };
-  status.textContent = `${mine.length} ${CLASSES[S.cls] || ""} Armor 3.0 pieces found (${where.eq} equipped, ${mine.length - where.vault - where.eq} in inventory, ${where.vault} in the vault). Scanned ${new Date(S.inv.when).toLocaleString()}.`;
+  status.textContent = `${mine.length} ${CLASSES[S.cls] || ""} armor pieces found (${where.eq} equipped, ${mine.length - where.vault - where.eq} in inventory, ${where.vault} in the vault). Scanned ${new Date(S.inv.when).toLocaleString()}.`;
   cls.innerHTML = [...new Set(S.inv.chars.map((c) => c.cls))].map((c) => `<option value="${c}" ${c === S.cls ? "selected" : ""}>${CLASSES[c]}</option>`).join("");
   cls.onchange = () => { S.cls = Number(cls.value); S.exo = ""; save(); buildImport(); };
-  // Exotics you own for this class, grouped by name (the planner picks the best copy)
-  const exos = [...new Map(mine.filter((i) => i.exo).map((i) => [i.name, i])).values()].sort((a, b) => a.slot - b.slot || a.name.localeCompare(b.name));
-  if (S.exo && !exos.some((i) => i.name === S.exo)) S.exo = "";
+  // every Exotic copy you own for this class, on its own line, so you can pick the exact roll your build needs
+  const exos = mine.filter((i) => i.exo).sort((a, b) => a.slot - b.slot || a.name.localeCompare(b.name) || b.base.reduce((x, y) => x + y, 0) - a.base.reduce((x, y) => x + y, 0));
+  if (S.exo && !exos.some((i) => i.iid === S.exo)) S.exo = "";
+  const exoLabel = (i) => [i.name, i.arch, i.ter !== "" ? STATS[i.ter] + " tert." : "", i.tuned >= 0 ? STATS[i.tuned] + " tuned" : "",
+    (i.perks || []).join(" + "), i.mw >= 5 ? "Full MW" : "MW " + i.mw, i.loc].filter(Boolean).join(" · ");
   exo.innerHTML = `<option value="">No Exotic (all Legendary)</option>` +
-    exos.map((i) => `<option value="${esc(i.name)}" ${i.name === S.exo ? "selected" : ""}>${esc(i.name)} (${SLOTS[i.slot]})</option>`).join("");
+    exos.map((i) => `<option value="${esc(i.iid)}" ${i.iid === S.exo ? "selected" : ""}>${esc(exoLabel(i))}</option>`).join("");
   exo.onchange = () => { S.exo = exo.value; save(); };
 }
 function buildAll() { buildTargets(); buildSetReq(); buildBonus(); buildImport(); }
