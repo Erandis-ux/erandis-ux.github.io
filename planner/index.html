@@ -989,6 +989,7 @@ async function importArmor() {
       let tuned = pluses.size === 1 ? [...pluses][0] : pluses.size > 1 ? -2 : -1;
       if (tuned === -1 && tuning !== "none" && tuning !== "bal") tuned = Number(tuning.split(",")[0]);
       const tier = (inst[i.itemInstanceId] || {}).gearTier || 0;
+      if (def[4] && def[1] === 4) tuned = -2; // Exotic class items take every tuning mod (Bungie's plug set for them lists all 30)
       if (tuned === -1 && (tier >= 5 || tuning === "bal")) tuned = -3; // has a tuning socket, but its tuned stat couldn't be read: count Balanced Tuning only
       let ter = "", tv = 0;
       base.forEach((v, k) => { if (k !== A[1] && k !== A[2] && v > tv) { tv = v; ter = k; } });
