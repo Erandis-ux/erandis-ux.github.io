@@ -830,10 +830,14 @@ async function importArmor() {
     }
     const sockets = (P.itemComponents.sockets || {}).data || {}, reusable = (P.itemComponents.reusablePlugs || {}).data || {};
     const inst = (P.itemComponents.instances || {}).data || {};
-    const code = async (h) => {
-      if (!h) return 0;
-      if (!(h in DB.plugs)) { const d = await defOf("DestinyInventoryItemDefinition", h); DB.plugs[h] = d ? plugCodeFromDef(d) : 0; }
-      return DB.plugs[h];
+    // every plug that matters (archetype, base stats, masterwork, tuning, stat mods) is in armor_db.json;
+    // shaders, ornaments and other mods are simply ignored, with no lookups
+    const code = (h) => (h && DB.plugs[h]) || 0;
+    // only if a piece's stats come out empty (armor newer than armor_db.json) are its own plugs looked up, once each
+    const learn = async (socks) => {
+      for (const s of socks) {
+        if (s.plugHash && !(s.plugHash in DB.plugs)) { const d = await defOf("DestinyInventoryItemDefinition", s.plugHash); DB.plugs[s.plugHash] = d ? plugCodeFromDef(d) : 0; }
+      }
     };
     const items = [];
     for (const { i, loc, eq } of raw) {
@@ -849,10 +853,12 @@ async function importArmor() {
         if (seth && !(seth in DB.sets)) { const sd = await defOf("DestinyEquipableItemSetDefinition", seth); DB.sets[seth] = sd ? sd.displayProperties.name : ""; }
         def = DB.items[i.itemHash] = [d.displayProperties.name, BUCKET[d.inventory.bucketTypeHash], d.classType, seth, d.inventory.tierType === 6 ? 1 : 0];
       }
+      if (!socks.some((s) => code(s.plugHash)[0] === "A")) continue; // not an Armor 3.0 roll
+      if (!socks.some((s) => code(s.plugHash)[0] === "S")) await learn(socks);
       const base = [0, 0, 0, 0, 0, 0];
       let arch = "", mw = 0, tuning = "none", mod = "none";
       for (const s of socks) {
-        const c = await code(s.plugHash);
+        const c = code(s.plugHash);
         if (!c) continue;
         if (c[0] === "A") arch = c[1];
         else if (c[0] === "S") base[c[1]] += c[2];
@@ -866,7 +872,7 @@ async function importArmor() {
       // tuned stat: the stat every "+X / -Y" tuning mod on this piece raises
       const pluses = new Set();
       for (const list of Object.values((reusable[i.itemInstanceId] || {}).plugs || {})) {
-        for (const pl of list) { const c = await code(pl.plugItemHash); if (c && c[0] === "T") pluses.add(c[1]); }
+        for (const pl of list) { const c = code(pl.plugItemHash); if (c && c[0] === "T") pluses.add(c[1]); }
       }
       let tuned = pluses.size === 1 ? [...pluses][0] : -1;
       if (tuned === -1 && tuning !== "none" && tuning !== "bal") tuned = Number(tuning.split(",")[0]);
