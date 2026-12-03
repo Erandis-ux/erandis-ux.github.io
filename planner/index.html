@@ -703,7 +703,7 @@ function nameWithSet(name, set) {
 }
 function archRow(arch, ter, tuned, first) {
   const list = Array.isArray(tuned) ? tuned : tuned >= 0 ? [tuned] : [];
-  const tunedTxt = Array.isArray(tuned) && !tuned.length ? "any tuned stat" : list.length ? list.map((t) => STATS[t]).join(" or ") + " tuned" : "no tuning socket";
+  const tunedTxt = Array.isArray(tuned) && !tuned.length ? "any tuned stat" : list.length ? list.map((t) => STATS[t]).join(" or ") + " tuned" : tuned === -3 ? "tuned stat unknown" : "no tuning socket";
   return `<div class="arch${first ? " first" : ""}">${bIcon("A:" + arch)}<b>${esc(arch).toUpperCase()}</b>
     <span>${ter !== "" && ter !== undefined ? STATS[ter] + " tertiary · " : ""}${tunedTxt}</span></div>`;
 }
@@ -951,10 +951,12 @@ async function importArmor() {
       }
       let tuned = pluses.size === 1 ? [...pluses][0] : -1;
       if (tuned === -1 && tuning !== "none" && tuning !== "bal") tuned = Number(tuning.split(",")[0]);
+      const tier = (inst[i.itemInstanceId] || {}).gearTier || 0;
+      if (tuned === -1 && (tier >= 5 || tuning === "bal")) tuned = -3; // has a tuning socket, but its tuned stat couldn't be read: count Balanced Tuning only
       let ter = "", tv = 0;
       base.forEach((v, k) => { if (k !== A[1] && k !== A[2] && v > tv) { tv = v; ter = k; } });
       items.push({ iid: i.itemInstanceId, name: def[0], slot: def[1], cls: def[2], set: def[3] ? DB.sets[def[3]] || "" : "", exo: def[4], arch, ter, base, mw,
-        tuned, tuning, mod, perks, tier: (inst[i.itemInstanceId] || {}).gearTier || 0, loc, eq: !!eq });
+        tuned, tuning, mod, perks, tier, loc, eq: !!eq });
     }
     S.inv = { when: Date.now(), chars, items };
     if (!chars.some((c) => c.cls === S.cls)) S.cls = chars.slice().sort((a, b) => (b.last > a.last ? 1 : -1))[0].cls;
@@ -984,10 +986,22 @@ function buildImport() {
   // every Exotic copy you own for this class, on its own line, so you can pick the exact roll your build needs
   const exos = mine.filter((i) => i.exo).sort((a, b) => a.slot - b.slot || a.name.localeCompare(b.name) || b.base.reduce((x, y) => x + y, 0) - a.base.reduce((x, y) => x + y, 0));
   if (S.exo && !exos.some((i) => i.iid === S.exo)) S.exo = "";
-  const exoLabel = (i) => [i.name, i.arch, i.ter !== "" ? STATS[i.ter] + " tert." : "", i.tuned >= 0 ? STATS[i.tuned] + " tuned" : "",
-    (i.perks || []).join(" + "), i.mw >= 5 ? "Full MW" : "MW " + i.mw, i.loc].filter(Boolean).join(" · ");
-  exo.innerHTML = `<option value="">No Exotic (all Legendary)</option>` +
-    exos.map((i) => `<option value="${esc(i.iid)}" ${i.iid === S.exo ? "selected" : ""}>${esc(exoLabel(i))}</option>`).join("");
+  const short = (p) => p.replace(/^Spirit of (the )?/, "");
+  const perkKey = (i) => (i.perks || []).map(short).join(" + ");
+  const exoLabel = (i) => [i.name, perkKey(i), i.arch, i.ter !== "" ? STATS[i.ter] + " tert." : "", i.tuned >= 0 ? STATS[i.tuned] + " tuned" : "tuned ?",
+    "T" + (i.tier || "?"), i.mw >= 5 ? "Full MW" : "MW " + i.mw, i.loc].filter(Boolean).join(" · ");
+  // Exotic class items: grouped by their two Spirit perks so the right one is easy to find
+  const groups = new Map();
+  for (const i of exos) {
+    const g = i.perks && i.perks.length ? `${i.name}: ${perkKey(i)}` : `${i.name} (${SLOTS[i.slot]})`;
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(i);
+  }
+  const keys = [...groups.keys()].sort((x, y) => x.localeCompare(y));
+  exo.innerHTML = `<option value="">No Exotic (all Legendary)</option>` + keys.map((g) => `<optgroup label="${esc(g)}">` +
+    groups.get(g).map((i) => `<option value="${esc(i.iid)}" ${i.iid === S.exo ? "selected" : ""}>${esc(exoLabel(i))}</option>`).join("") + `</optgroup>`).join("");
+  if (exos.some((i) => i.slot === 4) && !exos.some((i) => "perks" in i))
+    status.textContent += " Press Scan again to see the perks on your Exotic class items.";
   exo.onchange = () => { S.exo = exo.value; save(); };
 }
 function buildAll() { buildTargets(); buildSetReq(); buildBonus(); buildImport(); }
