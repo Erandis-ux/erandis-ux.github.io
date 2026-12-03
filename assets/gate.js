@@ -78,7 +78,11 @@ html.igi-gated body > *:not(#igi-gate) { display: none !important; }
     for (const a of accounts) {
       const g = await bungie(`/GroupV2/User/${a.membershipType}/${a.membershipId}/0/1/`);
       if ((g.results || []).some((r) => String(r.group.groupId) === CFG.clanId)) {
-        localStorage.setItem(STORE, JSON.stringify({ clan: CFG.clanId, name: me.bungieNetUser && me.bungieNetUser.uniqueName, exp: Date.now() + CFG.days * 864e5 }));
+        // the main Destiny account is kept too, so "This Week" and "Checklist" can read public data without logging in again
+        const main = accounts.find((x) => x.membershipId === me.primaryMembershipId) ||
+          accounts.find((x) => !x.crossSaveOverride || x.crossSaveOverride === x.membershipType) || a;
+        localStorage.setItem(STORE, JSON.stringify({ clan: CFG.clanId, name: me.bungieNetUser && me.bungieNetUser.uniqueName, exp: Date.now() + CFG.days * 864e5,
+          acc: { membershipType: main.membershipType, membershipId: main.membershipId } }));
         sessionStorage.setItem("igiToken", JSON.stringify({ token: t.access_token, exp: Date.now() + ((t.expires_in || 3600) - 60) * 1000,
           accounts, primary: me.primaryMembershipId }));
         const back = sessionStorage.getItem("igiBack");
