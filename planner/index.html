@@ -487,7 +487,7 @@ function evaluate(pieces, tgt, bonus, majors) {
     if (p.tuned === -1 && !p.isNew) continue; // no tuning socket
     const opts = ["none", "bal"];
     // -3: a Tier 5 piece whose tuned stat doesn't matter, so only Balanced Tuning (or nothing) is counted
-    const pluses = p.isNew ? [0, 1, 2, 3, 4, 5] : p.tuned === -3 ? [] : [p.tuned];
+    const pluses = p.isNew || p.tuned === -2 ? [0, 1, 2, 3, 4, 5] : p.tuned === -3 ? [] : [p.tuned];
     for (const a of pluses) for (let b = 0; b < 6; b++) if (b !== a) opts.push(`${a},${b}`);
     let best = null, bestScore = Infinity;
     for (const o of opts) {
@@ -703,7 +703,7 @@ function nameWithSet(name, set) {
 }
 function archRow(arch, ter, tuned, first) {
   const list = Array.isArray(tuned) ? tuned : tuned >= 0 ? [tuned] : [];
-  const tunedTxt = Array.isArray(tuned) && !tuned.length ? "any tuned stat" : list.length ? list.map((t) => STATS[t]).join(" or ") + " tuned" : tuned === -3 ? "tuned stat unknown" : "no tuning socket";
+  const tunedTxt = Array.isArray(tuned) && !tuned.length ? "any tuned stat" : list.length ? list.map((t) => STATS[t]).join(" or ") + " tuned" : tuned === -2 ? "any stat can be tuned" : tuned === -3 ? "tuned stat unknown" : "no tuning socket";
   return `<div class="arch${first ? " first" : ""}">${bIcon("A:" + arch)}<b>${esc(arch).toUpperCase()}</b>
     <span>${ter !== "" && ter !== undefined ? STATS[ter] + " tertiary · " : ""}${tunedTxt}</span></div>`;
 }
@@ -758,7 +758,7 @@ function run() {
       const name = own ? it.name : `${c.set || "Any"} ${SLOTS[slot]}`;
       // the piece as it will be in the build: base + masterwork + tuning (stat mods listed separately, like the game)
       const shown = add(add(c.base, mwVec(c.base, c.mwLevel)), tuningVec(c.base, tun));
-      const tunedStat = own ? it.tuned : (tun && tun.includes(",") ? Number(tun.split(",")[0]) : -1);
+      const tunedStat = own && it.tuned >= 0 ? it.tuned : (tun && tun.includes(",") ? Number(tun.split(",")[0]) : -1);
       const alts = own ? [] : best.alts[slot];
       const where = own ? it.loc : null;
       d.className = "tip" + (own ? " own" : " get") + (exo ? " exotic" : "");
@@ -944,12 +944,15 @@ async function importArmor() {
       }
       const A = ARCH.find((a) => a[0] === arch);
       if (!A) continue;
+      // Exotic class items only store their third stat; the archetype's main two (30 / 25) are added by the game
+      if (!base[A[1]] && !base[A[2]]) { base[A[1]] += T5.pri; base[A[2]] += T5.sec; }
       // tuned stat: the stat every "+X / -Y" tuning mod on this piece raises
       const pluses = new Set();
       for (const list of Object.values((reusable[i.itemInstanceId] || {}).plugs || {})) {
         for (const pl of list) { const c = code(pl.plugItemHash); if (c && c[0] === "T") pluses.add(c[1]); }
       }
-      let tuned = pluses.size === 1 ? [...pluses][0] : -1;
+      // one tuned stat on normal pieces; Exotic class items accept every "+X / -Y" mod, so any stat can be tuned (-2)
+      let tuned = pluses.size === 1 ? [...pluses][0] : pluses.size > 1 ? -2 : -1;
       if (tuned === -1 && tuning !== "none" && tuning !== "bal") tuned = Number(tuning.split(",")[0]);
       const tier = (inst[i.itemInstanceId] || {}).gearTier || 0;
       if (tuned === -1 && (tier >= 5 || tuning === "bal")) tuned = -3; // has a tuning socket, but its tuned stat couldn't be read: count Balanced Tuning only
@@ -988,7 +991,7 @@ function buildImport() {
   if (S.exo && !exos.some((i) => i.iid === S.exo)) S.exo = "";
   const short = (p) => p.replace(/^Spirit of (the )?/, "");
   const perkKey = (i) => (i.perks || []).map(short).join(" + ");
-  const exoLabel = (i) => [i.name, perkKey(i), i.arch, i.ter !== "" ? STATS[i.ter] + " tert." : "", i.tuned >= 0 ? STATS[i.tuned] + " tuned" : "tuned ?",
+  const exoLabel = (i) => [i.name, perkKey(i), i.arch, i.ter !== "" ? STATS[i.ter] + " tert." : "", i.tuned >= 0 ? STATS[i.tuned] + " tuned" : i.tuned === -2 ? "any tuning" : "tuned ?",
     "T" + (i.tier || "?"), i.mw >= 5 ? "Full MW" : "MW " + i.mw, i.loc].filter(Boolean).join(" · ");
   // Exotic class items: grouped by their two Spirit perks so the right one is easy to find
   const groups = new Map();
