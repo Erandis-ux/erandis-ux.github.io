@@ -551,46 +551,72 @@ function plan() {
     if (i !== exoSlot) for (const n of NEW) for (const set of labels) out.push(Object.assign({}, n, { kind: "new", slot: i, set, cost: 1 }));
     return out;
   });
-  // beam search, slot by slot; score = optimistic gap left + small nudges: own pieces before vault pieces before farming
+  // beam search, slot by slot; score = optimistic gap left + a nudge towards pieces you own (costW).
+  // It runs with a strong nudge, a light one and none: a strong nudge alone can crowd out builds that need one more farmed piece.
   const BEAM = 2500;
   const capacity = majors * 10 + (5 - majors) * 5 + 25;
-  let beam = [{ sum: add(zero(), bonus), picks: [], cost: 0, nNew: 0, nInv: 0, cnt: REQ.map(() => 0) }];
-  for (let s = 0; s < 5; s++) {
-    const left = 4 - s;
-    const next = [];
-    for (const node of beam) {
-      for (const c of cands[s]) {
-        const cnt = node.cnt.slice();
-        const k = REQ.findIndex((r) => r.set === c.set);
-        if (k >= 0) cnt[k]++;
-        let need = 0;
-        REQ.forEach((r, j) => { need += Math.max(0, r.n - cnt[j]); });
-        if (need > left) continue; // the wanted set bonus can no longer fit
-        const sum = add(node.sum, c.stats);
-        let gap = 0, near = 0;
-        for (let i = 0; i < 6; i++) {
-          gap += Math.max(0, tgt[i] - (sum[i] + left * 30));
-          near += Math.max(0, tgt[i] - sum[i]);
+  const setCount = (picks) => REQ.map((r) => picks.filter((c) => c.set === r.set).length);
+  const setsOk = (picks) => setCount(picks).every((n, j) => n >= REQ[j].n);
+  function runBeam(costW) {
+    let beam = [{ sum: add(zero(), bonus), picks: [], cost: 0, nNew: 0, nInv: 0, cnt: REQ.map(() => 0) }];
+    for (let s = 0; s < 5; s++) {
+      const left = 4 - s;
+      const next = [];
+      for (const node of beam) {
+        for (const c of cands[s]) {
+          const cnt = node.cnt.slice();
+          const k = REQ.findIndex((r) => r.set === c.set);
+          if (k >= 0) cnt[k]++;
+          let need = 0;
+          REQ.forEach((r, j) => { need += Math.max(0, r.n - cnt[j]); });
+          if (need > left) continue; // the wanted set bonus can no longer fit
+          const sum = add(node.sum, c.stats);
+          let gap = 0, near = 0;
+          for (let i = 0; i < 6; i++) {
+            gap += Math.max(0, tgt[i] - (sum[i] + left * 30));
+            near += Math.max(0, tgt[i] - sum[i]);
+          }
+          const cost = node.cost + c.cost;
+          next.push({ sum, picks: [...node.picks, c], cost, cnt, nNew: node.nNew + (c.kind === "new" ? 1 : 0), nInv: node.nInv + (c.kind === "inv" ? 1 : 0),
+            score: Math.max(0, gap - capacity) + near * 1e-3 + cost * costW });
         }
-        const cost = node.cost + c.cost;
-        next.push({ sum, picks: [...node.picks, c], cost, cnt, nNew: node.nNew + (c.kind === "new" ? 1 : 0), nInv: node.nInv + (c.kind === "inv" ? 1 : 0),
-          score: Math.max(0, gap - capacity) + near * 1e-3 + cost * 1e-2 });
+      }
+      next.sort((a, b) => a.score - b.score);
+      beam = next.slice(0, BEAM);
+    }
+    return beam;
+  }
+  // ties: fewer new pieces, then fewer swaps, then more points in the stats you asked for, then more points overall
+  const keyOf = (ev, picks) => [ev.sq, picks.filter((c) => c.kind === "new").length, picks.filter((c) => c.kind === "inv" && !c.item.eq).length,
+    -useful(ev.totals), -ev.totals.reduce((a, b) => a + b, 0)];
+  const less = (x, y) => { for (let j = 0; j < x.length; j++) { if (x[j] < y[j]) return true; if (x[j] > y[j]) return false; } return false; };
+  let best = null;
+  for (const w of [1e-2, 1e-3, 0]) {
+    for (const node of runBeam(w)) {
+      const ev = evaluate(node.picks, tgt, bonus, majors);
+      const key = keyOf(ev, node.picks);
+      if (!best || less(key, best.key)) best = { key, node, ev };
+    }
+  }
+  // clean-up: swap a farmed piece for one you own whenever the build stays just as good
+  for (let changed = !!best; changed; ) {
+    changed = false;
+    for (let slot = 0; slot < 5 && !changed; slot++) {
+      if (best.node.picks[slot].kind !== "new") continue;
+      for (const c of cands[slot]) {
+        if (c.kind === "new") continue;
+        const picks = best.node.picks.map((x, i) => (i === slot ? c : x));
+        if (!setsOk(picks)) continue;
+        const ev = evaluate(picks, tgt, bonus, majors);
+        if (ev.sq > best.ev.sq) continue;
+        const key = keyOf(ev, picks);
+        if (less(key, best.key)) {
+          best = { key, ev, node: { picks, nNew: key[1], nInv: picks.filter((x) => x.kind === "inv").length } };
+          changed = true;
+          break;
+        }
       }
     }
-    next.sort((a, b) => a.score - b.score);
-    beam = next.slice(0, BEAM);
-  }
-  let best = null;
-  for (const node of beam) {
-    const ev = evaluate(node.picks, tgt, bonus, majors);
-    // ties: fewer new pieces, then fewer swaps, then more points in the stats you asked for, then more points overall
-    const key = [ev.sq, node.nNew, node.nInv, -useful(ev.totals), -ev.totals.reduce((a, b) => a + b, 0)];
-    let better = !best;
-    for (let j = 0; !better && j < key.length; j++) {
-      if (key[j] < best.key[j]) better = true;
-      else if (key[j] > best.key[j]) break;
-    }
-    if (better) best = { key, node, ev };
   }
   if (best) best.alts = best.node.picks.map((c, slot) => (c.kind === "new" ? alternatives(slot, best, NEW) : null));
   return { best, userExotic, REQ };
