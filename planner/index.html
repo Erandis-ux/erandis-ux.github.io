@@ -188,6 +188,7 @@
     <h2><span class="step">3</span>Your plan</h2>
     <div class="summary" id="verdict"></div>
     <div class="plan" id="plan"></div>
+    <div id="where"></div>
     <div class="twocol" style="margin-top:20px">
       <div><h3>Right now (with the mods you listed)</h3><div class="bars" id="barsNow"></div></div>
       <div><h3>After the plan</h3><div class="bars" id="barsPlan"></div></div>
@@ -230,6 +231,60 @@ let SETS = ["AION Adapter", "AION Renewal", "Apostate's Blade", "Atheon's Memory
   "Reverie Dawn", "Sage Protector", "Seventh Seraph", "Shrewd Survivor", "Smoke Jumper Set", "Spacewalk", "Swordmaster", "TM Custom", "Taken King",
   "Techeun's Regalia", "Techsec", "Thriving Survivor", "Thunderhead", "Triumphal Anthem", "Twofold Crown", "Veritas", "Wayward Psyche Set",
   "Wild Anthem", "Wildwood", "Yearning Echo"];
+// where each set drops. Raids and dungeons: [encounter, [slots]] (0 Helmet, 1 Arms, 2 Chest, 3 Legs, 4 Class Item).
+// Sources: IGI's Armor Sets forum (place) and IGI's loot-by-encounter tables (raids: Nov 2026 images; dungeons: LFCarry / Blueberries.gg).
+const ALL5 = [0, 1, 2, 3, 4];
+const WHERE = {
+  "Atheon's Memory": ["Vault of Glass", "Raid", [["Confluxes", [1, 4]], ["Oracles", [1, 3]], ["The Templar", [1, 2]], ["Gatekeepers", [0, 3]], ["Atheon, Time's Conflux", [0, 2]]]],
+  "Crota's Memory": ["Crota's End", "Raid", [["The Abyss", [0, 1, 2]], ["The Bridge", [1, 2, 3]], ["Ir Yût, the Deathsinger", [2, 3, 4]], ["Crota, Son of Oryx", [0, 3, 4]]]],
+  "Legacy's Oath": ["Deep Stone Crypt", "Raid", [["Crypt Security", [1, 3, 4]], ["Atraks-1, Fallen Exo", [1, 3, 4]], ["The Descent / Rapture", [1, 2, 4]], ["Taniks, the Abomination", [0, 2, 3]]]],
+  "Kentarch 3": ["Garden of Salvation", "Raid", [["Evade", [3]], ["Summon", [1]], ["Consecrated Mind", [2]], ["Sanctified Mind", [0, 4]]]],
+  "Oryx's Memory": ["King's Fall", "Raid", [["The Portal (opening chest)", [4]], ["Totems", [2, 3, 4]], ["Warpriest", [1, 2, 3]], ["Golgoroth", [0, 3]], ["Daughters of Oryx", [1, 2]], ["Oryx, the Taken King", [0, 1]]]],
+  "Great Hunt": ["Last Wish", "Raid", [["Kalli", ALL5], ["Shuro Chi", ALL5], ["Morgeth", ALL5], ["Vault", ALL5], ["Riven", ALL5]]],
+  "Nezarec's Nightmare": ["Root of Nightmares", "Raid", [["Cataclysm", [0, 1, 2]], ["Scission", [1, 2, 3]], ["Macrocosm / Zo'Aurc", [2, 3, 4]], ["Nezarec", [0, 3, 4]]]],
+  "Promised": ["Salvation's Edge", "Raid", [["Substratum", [1, 2]], ["Herald of Finality", [0, 4]], ["Repository", [1, 4]], ["Verity", [2, 3]], ["The Witness", [0, 3]]]],
+  "Collective Psyche": ["The Desert Perpetual", "Raid", [["Agraios, Inherent", [0, 1, 2]], ["Iatros, Inward-Tuned", [0, 2, 4]], ["Epoptes, Lord of Quanta", [1, 3, 4]], ["Koregos, the Worldline", [0, 1, 3]]]],
+  "Wayward Psyche Set": ["The Desert Perpetual (Epic)", "Raid"],
+  "Resonant Fury": ["Vow of the Disciple", "Raid", [["Acquisition", [0, 2, 3]], ["The Caretaker", [1, 4]], ["The Upended / Exhibition", [0, 2, 3]], ["Rhulk", [1, 4]]]],
+  "Techeun's Regalia": ["The Shattered Throne", "Dungeon", [["Every boss and chest", ALL5]]],
+  "Apostate's Blade": ["Pit of Heresy", "Dungeon", [["Every boss and chest", ALL5]]],
+  "CODA": ["Prophecy", "Dungeon", [["Phalanx Echo", [3, 4]], ["The Cube", [1]], ["Kell Echo", ALL5], ["Final chest", [0, 2, 4]]]],
+  "Yearning Echo": ["Grasp of Avarice", "Dungeon", [["Phry'zhia the Insatiable", [3, 4]], ["Fallen Shield", [1, 2]], ["Captain Avarokk", [0, 1, 3, 4]]]],
+  "Deep Explorer": ["Duality", "Dungeon", [["Nightmare of Gahlran", [0, 1, 3]], ["Unlock the Vault", [1, 2, 4]], ["Nightmare of Caiatl", [1, 2, 3]]]],
+  "TM Custom": ["Spire of the Watcher", "Dungeon", [["Ascend the Spire", [0, 1, 3]], ["Akelous", [1, 2, 4]], ["Persys", ALL5]]],
+  "Taken King": ["Ghosts of the Deep", "Dungeon", [["Hive Ritual", [0, 1, 3]], ["Ecthar", [1, 2, 4]], ["Šimmumah ur-Nokru", ALL5]]],
+  "Dark Age": ["Warlord's Ruin", "Dungeon", [["Rathil", [0, 1, 3]], ["Locus of Wailing Grief", [1, 2, 4]], ["Hefnd's Vengeance", [0, 1, 2, 3]]]],
+  "Spacewalk": ["Vesper's Host", "Dungeon", [["Vesper Station", [1, 2, 3]], ["Raneiks Unified", [0, 1, 3]], ["Corrupted Puppeteer", [2, 3, 4]]]],
+  "Flain": ["Sundered Doctrine", "Dungeon", [["Solve the Riddle", [0, 1, 3]], ["Zoetic Lockset", [0, 1, 3]], ["Kerrev, the Erased", [0, 1, 2, 3]]]],
+  "Sage Protector": ["Equilibrium", "Dungeon", [["Harvester", [1, 2, 3]], ["Harrow", [0, 1, 4]], ["Dredgen Sere", [3, 4]]]],
+  "AION Adapter": ["Kepler", "Destination"], "AION Renewal": ["Kepler", "Destination"], "Crystocrene": ["Europa", "Destination"],
+  "Dreambane": ["the Moon", "Destination"], "Exodus Down": ["Nessus", "Destination"], "First Ascent": ["the Pale Heart", "Destination"],
+  "Reverie Dawn": ["the Dreaming City", "Destination"], "Seventh Seraph": ["the Cosmodrome", "Destination"], "Shrewd Survivor": ["the Lawless Frontier", "Destination"],
+  "Thriving Survivor": ["the Lawless Frontier", "Destination"], "Thunderhead": ["Neomuna", "Destination"], "Veritas": ["the Throne World", "Destination"],
+  "Wildwood": ["the EDZ", "Destination"],
+  "Circuit": ["Sparrow Racing League", "PvP"], "Cruel Electrum": ["Trials of Osiris", "PvP"], "New Demotic": ["Trials of Osiris", "PvP"],
+  "Twofold Crown": ["Trials of Osiris", "PvP"], "Cyberserpent Null": ["Gambit", "PvP"], "Disaster Corps Set": ["Crucible", "PvP"],
+  "Last Discipline": ["Crucible", "PvP"], "Wild Anthem": ["Crucible", "PvP"], "Iron Battalion Set": ["Iron Banner", "PvP"], "Iron Panoply Set": ["Iron Banner", "PvP"],
+  "Per Audacia": ["Competitive Crucible", "PvP"], "Triumphal Anthem": ["Quickplay Crucible", "PvP"],
+  "Bushido": ["Arena / Pinnacle Ops", "Portal"], "Swordmaster": ["Arena / Pinnacle Ops", "Portal"], "Eutechnology": ["Vanguard Arena / Pinnacle Ops", "Portal"],
+  "Ferropotent": ["Solo / Fireteam Ops", "Portal"], "Smoke Jumper Set": ["Solo / Fireteam Ops", "Portal"], "Techsec": ["Solo / Fireteam Ops", "Portal"],
+  "Luminopotent": ["Vanguard Solo / Fireteam Ops", "Portal"], "Lustrous": ["Solstice engrams", "Event"], "Pantheos Resplendent": ["Pantheon", "Event"],
+};
+// one line saying where to farm a slot of a set
+function whereText(set, slot) {
+  if (!set) return "Any set: every Armor 3.0 drop with the right archetype works, so farm wherever is quickest for you.";
+  const w = WHERE[set];
+  if (!w) return `Wherever ${esc(set)} drops.`;
+  const [place, kind, enc] = w;
+  if (enc) {
+    const hits = enc.map((e, k) => [e[0], k + 1, e[1]]).filter((e) => e[2].includes(slot));
+    if (hits.length === enc.length) return `<b>${esc(place)}</b> (${kind.toLowerCase()}): every encounter can drop it.`;
+    return `<b>${esc(place)}</b> (${kind.toLowerCase()}): ` + hits.map((h) => `${esc(h[0])} <span class="muted">(encounter ${h[1]})</span>`).join(" or ");
+  }
+  if (kind === "Destination") return `<b>${esc(place)}</b>: every piece can drop there, for example from its Master Lost Sector.`;
+  if (kind === "Raid") return `<b>${esc(place)}</b> raid (per-encounter drops not listed yet).`;
+  return `<b>${esc(place)}</b> (${kind}): every piece can drop there.`;
+}
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const blankPiece = () => ({ has: false, exotic: false, keep: false, arch: "", ter: "", stats: [0, 0, 0, 0, 0, 0], tuned: -1, tuning: "none", mod: "none", mw: 0,
@@ -635,6 +690,7 @@ function run() {
           <div class="big">${c.set ? `<span class="setname">${esc(c.set)}</span> ` : "Any "}${SLOTS[slot].toLowerCase()}${alts.length > 1 ? ", any of these:" : ":"}</div>
           <ul class="alts">${shown.map((a, k) => `<li class="${k === 0 ? "first" : ""}">${altText(a)}</li>`).join("")}</ul>
           ${alts.length > shown.length ? `<div class="line muted">…and ${alts.length - shown.length} more (all in the DIM search)</div>` : ""}
+          <div class="line">Where: ${whereText(c.set, slot)}</div>
           <div class="line muted">Tier 5, before masterwork: ${STATS.map((s, i) => `${s} ${c.base[i]}`).join(", ")} (first option)</div>
           <div class="line">Masterwork: <b>${c.mwLevel === 5 ? "Fully masterwork it (+5 to its three 0 stats)" : "Not counted"}</b></div>
           <div class="line">Tuning mod: <b>${tuningLabel(tun, c.base)}</b> <span class="muted">(for the first option)</span></div>
@@ -656,6 +712,16 @@ function run() {
       }
       planBox.appendChild(d);
     });
+    // farming overview: one line per activity, with which encounter to run for which slot
+    const farm = {};
+    node.picks.forEach((c, slot) => {
+      if (c.kind !== "new") return;
+      const w = WHERE[c.set];
+      const key = c.set ? (w ? w[0] : c.set) : "Any activity";
+      (farm[key] ||= { set: c.set, rows: [] }).rows.push(`<li><b>${SLOTS[slot]}</b>: ${whereText(c.set, slot).replace(/^<b>[^<]*<\/b>( \([^)]*\))?:? ?/, "")}</li>`);
+    });
+    el("where").innerHTML = Object.keys(farm).length ? `<h3 style="margin-top:22px">Where to farm</h3>` +
+      Object.entries(farm).map(([place, f]) => `<div class="note" style="border-left-color:#c77ddf;background:#c77ddf14"><b>${esc(place)}</b>${f.set ? ` <span class="setname">· ${esc(f.set)}</span>` : ""}<ul class="alts">${f.rows.join("")}</ul></div>`).join("") : "";
     bars("barsNow", currentTotals());
     bars("barsPlan", ev.totals);
     const notes = [];
